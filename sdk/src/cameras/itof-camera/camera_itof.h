@@ -156,6 +156,7 @@ class CameraItof : public aditof::Camera {
     aditof::Status
     getModeFusion(aditof::ModeFusionConfig &config) const override;
     aditof::Status setLensScatterCompensation(bool enable) override;
+    aditof::Status setRgbRotate180(bool enable) override;
     aditof::Status getDepthAlgorithmParams(
         aditof::DepthAlgorithm algorithm, uint16_t mode,
         std::map<std::string, std::string> &params) override;

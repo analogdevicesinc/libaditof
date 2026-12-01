@@ -827,8 +827,14 @@ aditof::Status CameraItof::setMode(const uint8_t &mode) {
 
         // The RGB camera sends its image rotated 180° from the calibrated one.
         auto rotate180It = iniKeyValPairs.find("rgbRotate180");
-        m_rgbdFusion->setRgbRotated180(rotate180It != iniKeyValPairs.end() &&
-                                       rotate180It->second == "1");
+        const bool rgbRotate180 = rotate180It != iniKeyValPairs.end() &&
+                                  rotate180It->second == "1";
+        // Where the pipeline turns the RGB frames upright, the fusion sees the
+        // calibrated orientation.
+        const bool rgbRotatedUpright =
+            m_depthSensor->setControl("rgbRotate180",
+                                      rgbRotate180 ? "1" : "0") == Status::OK;
+        m_rgbdFusion->setRgbRotated180(rgbRotate180 && !rgbRotatedUpright);
 
         status = m_depthSensor->setMode(mode);
         if (status != Status::OK) {
@@ -3913,6 +3919,34 @@ aditof::Status CameraItof::getDepthAlgorithmParams(
         return m_config->getStandardParamsForMode(mode, params);
     }
     return m_config->getAlgorithmParamsForMode(algorithm, mode, params);
+}
+
+aditof::Status CameraItof::setRgbRotate180(bool enable) {
+    using namespace aditof;
+
+    if (m_isOffline) {
+        LOG(ERROR) << "RGB rotation is not available in playback";
+        return Status::UNAVAILABLE;
+    }
+    if (m_availableSensorModeDetails.empty()) {
+        LOG(ERROR) << "Call setRgbRotate180() after initialize()";
+        return Status::UNAVAILABLE;
+    }
+
+    const std::string value = enable ? "1" : "0";
+    for (const auto &details : m_availableSensorModeDetails) {
+        std::map<std::string, std::string> standard;
+        if (m_config->getStandardParamsForMode(details.modeNumber,
+                                               standard) != Status::OK) {
+            continue;
+        }
+        standard["rgbRotate180"] = value;
+        m_config->setStandardParamsForMode(details.modeNumber, standard);
+    }
+
+    LOG(INFO) << "RGB 180 degree rotation " << (enable ? "enabled" : "disabled")
+              << ", applied at the next setMode()";
+    return Status::OK;
 }
 
 aditof::Status CameraItof::getSupportedDepthAlgorithms(

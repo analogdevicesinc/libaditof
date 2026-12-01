@@ -227,6 +227,13 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
     aditof::Status setRGBSensor(aditof::RGBSensor *sensor);
     aditof::Status enableRGBCapture(bool enable);
     bool isRGBCaptureEnabled() const { return m_rgbCaptureEnabled; }
+    // Rotate each RGB frame 180 degrees after it is converted to BGR.
+    void setRgbRotate180(bool rotate) {
+        m_rgbRotate180.store(rotate, std::memory_order_release);
+    }
+    bool getRgbRotate180() const {
+        return m_rgbRotate180.load(std::memory_order_acquire);
+    }
     // Pops the oldest queued RGB frame, waiting up to timeout for it to arrive.
     // pendingBefore (optional) receives the queue size before the pop.
     aditof::Status getLatestRGBFrame(aditof::RGBFrame &frame,
@@ -275,6 +282,7 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
     static void convertRawToInt16(uint8_t *raw, size_t sizeBytes);
 #ifdef HAS_RGB_CAMERA
     void captureRGBFrameThread();
+    static void rotateRgbFrame180(aditof::RGBFrame &frame);
 #endif
     void rotateEntireToFiBuffer(const uint16_t *src, uint16_t *dst,
                                 uint32_t width, uint32_t height,
@@ -312,6 +320,7 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
     // atomic to prevent data races and undefined behaviour on concurrent reads.
     std::atomic<aditof::RGBSensor *> m_rgbSensor{nullptr};
     std::atomic<bool> m_rgbCaptureEnabled{false};
+    std::atomic<bool> m_rgbRotate180{false};
     std::atomic<uint64_t> m_totalRGBCaptured;
     std::atomic<uint64_t> m_totalRGBFailures;
     ThreadSafeQueue<aditof::RGBFrame> m_rgb_frame_Q;

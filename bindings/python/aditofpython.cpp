@@ -766,7 +766,11 @@ PYBIND11_MODULE(aditofpython, m) {
         .def("resetDepthProcessParams",
              &aditof::Camera::resetDepthProcessParams)
         .def("setRotationEnabled", &aditof::Camera::setRotationEnabled,
-             py::arg("enable"));
+             py::arg("enable"))
+        .def("setRgbRotate180", &aditof::Camera::setRgbRotate180,
+             py::arg("enable"),
+             "Rotate the RGB image 180 degrees; applied at the next "
+             "setMode().");
 
     // Frame
     py::class_<aditof::Frame>(m, "Frame")

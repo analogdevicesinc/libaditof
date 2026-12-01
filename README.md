@@ -186,6 +186,8 @@ With the RGB camera enabled (`rgbCameraEnable`, on by default), frames carry two
 
 `RGBDCoregistration` (`aditof/rgbd_coregistration.h`) does the same for data captured elsewhere.
 
+For an RGB camera mounted upside down, `rgbRotate180` (default 0, in each mode's `configuration-parameters`) rotates the RGB image 180 degrees before it is used, so `rgb`, `xyz_color` and recordings carry the upright image. Set it in the JSON config or with `Camera::setRgbRotate180(true)` (Python: `camera.setRgbRotate180(True)`) after `initialize()`; it applies at the next `setMode()`.
+
 `start()` streams no sooner than 3 s after the last ADSD3500 reset (the SDK resets the chip in `initialize()` and `stop()`), because frames streamed earlier can be corrupt.
 
 ## CMake Options
