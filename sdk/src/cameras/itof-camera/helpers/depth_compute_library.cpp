@@ -96,7 +96,7 @@ std::vector<std::string> candidateDirs(int kind) {
     }
     const std::string own = libaditofDir();
     if (!own.empty()) {
-        dirs.push_back(kind == LensScatter ? own + "/lens_scatter" : own);
+        dirs.push_back(own);
     }
     dirs.emplace_back(kind == LensScatter
                           ? ADITOF_TOFI_LENS_SCATTER_LIBDIR_DEFAULT
@@ -111,9 +111,11 @@ Library &load(int kind) {
         return lib;
     }
     lib.tried = true;
+    const std::string prefix =
+        kind == LensScatter ? "/libtofi_ls_" : "/libtofi_";
     for (const auto &dir : candidateDirs(kind)) {
-        const std::string computePath = dir + "/libtofi_compute.so";
-        const std::string configPath = dir + "/libtofi_config.so";
+        const std::string computePath = dir + prefix + "compute.so";
+        const std::string configPath = dir + prefix + "config.so";
         if (dir.empty() || access(computePath.c_str(), R_OK) != 0 ||
             access(configPath.c_str(), R_OK) != 0) {
             continue;
