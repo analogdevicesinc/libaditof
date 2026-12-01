@@ -43,6 +43,7 @@ SensorControlRegistry::SensorControlRegistry() {
     registerControl("lensScatterCompensationEnabled", "0", false);
     registerControl("dualPulsatrixSystemEnabled", "0", false);
     registerControl("enableRotation", "0", false);
+    registerControl("rgbRotate180", "0", false);
     // Target mode for runtime bit configuration: Specifies which mode's bit arrays
     // to update when abBits/confidenceBits are set before setMode().
     // -1 = use current mode, >= 0 = specific mode index.

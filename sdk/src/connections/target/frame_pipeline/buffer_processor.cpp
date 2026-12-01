@@ -2117,6 +2117,57 @@ BufferProcessor::getLatestRGBFrame(aditof::RGBFrame &frame,
     return aditof::Status::GENERIC_ERROR;
 }
 
+/**
+ * @brief Rotates a packed BGR frame 180 degrees in place.
+ *
+ * Row r swaps with row H-1-r, each reversed; both ends are read and written
+ * sequentially, so no tiling is needed. NEON handles 16 pixels per step.
+ *
+ * @param[in,out] frame BGR frame; other formats are left unchanged
+ */
+void BufferProcessor::rotateRgbFrame180(aditof::RGBFrame &frame) {
+    const uint32_t w = frame.width;
+    const uint32_t h = frame.height;
+    const size_t stride = frame.stride ? frame.stride : size_t(w) * 3;
+    if (frame.format != aditof::RGBPixelFormat::BGR || w == 0 || h == 0 ||
+        stride < size_t(w) * 3 ||
+        frame.data.size() < stride * (h - 1) + size_t(w) * 3) {
+        return;
+    }
+    auto reverse16 = [](uint8x16_t v) {
+        v = vrev64q_u8(v);
+        return vextq_u8(v, v, 8);
+    };
+    uint8_t *data = frame.data.data();
+    for (uint32_t top = 0; top < (h + 1) / 2; ++top) {
+        const uint32_t bottom = h - 1 - top;
+        uint8_t *rowA = data + top * stride;
+        uint8_t *rowB = data + bottom * stride;
+        // The middle row of an odd height swaps with itself: only half of it.
+        const uint32_t n = top == bottom ? w / 2 : w;
+        uint32_t x = 0;
+        for (; x + 16 <= n; x += 16) {
+            uint8_t *a = rowA + size_t(x) * 3;
+            uint8_t *b = rowB + size_t(w - x - 16) * 3;
+            uint8x16x3_t pa = vld3q_u8(a);
+            uint8x16x3_t pb = vld3q_u8(b);
+            for (int c = 0; c < 3; ++c) {
+                pa.val[c] = reverse16(pa.val[c]);
+                pb.val[c] = reverse16(pb.val[c]);
+            }
+            vst3q_u8(a, pb);
+            vst3q_u8(b, pa);
+        }
+        uint8_t *a = rowA + size_t(x) * 3;
+        uint8_t *b = rowB + size_t(w - 1 - x) * 3;
+        for (; x < n; ++x, a += 3, b -= 3) {
+            std::swap(a[0], b[0]);
+            std::swap(a[1], b[1]);
+            std::swap(a[2], b[2]);
+        }
+    }
+}
+
 void BufferProcessor::captureRGBFrameThread() {
     LOG(INFO) << "captureRGBFrameThread: started";
     bool loggedWaiting = false;
@@ -2151,6 +2202,9 @@ void BufferProcessor::captureRGBFrameThread() {
             }
         }
         if (status == aditof::Status::OK && rgbFrame.isValid()) {
+            if (m_rgbRotate180.load(std::memory_order_acquire)) {
+                rotateRgbFrame180(rgbFrame);
+            }
             if (m_rgb_frame_Q.push_overwrite(std::move(rgbFrame))) {
                 // Consumer is slower than the camera; the dropped frame's
                 // depth partner will get no colour.

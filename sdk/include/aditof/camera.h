@@ -612,6 +612,23 @@ class SDK_API Camera {
     }
 
     /**
+     * @brief Rotates the RGB image 180 degrees, for an RGB camera mounted
+     * upside down; applied at the next setMode() call.
+     *
+     * Sets rgbRotate180 in every mode's depth params, so the choice is kept by
+     * setMode() and saved by saveDepthParamsToJsonFile(). The rgb and
+     * xyz_color outputs and recordings then carry the upright image.
+     * Call after initialize().
+     *
+     * @param[in] enable - true to rotate the RGB image 180 degrees
+     * @return Status::UNAVAILABLE in playback or before initialize()
+     */
+    virtual aditof::Status setRgbRotate180(bool enable) {
+        (void)enable;
+        return aditof::Status::UNAVAILABLE;
+    }
+
+    /**
      * @brief Depth params of one algorithm for a mode, as saved in its own
      * config section ("mode-fusion", "lens-scatter"); None gives the
      * standard params. Change them with setFrameProcessParams().

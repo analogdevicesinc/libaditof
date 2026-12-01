@@ -1289,6 +1289,18 @@ aditof::Status Adsd3500Sensor::setControl(const std::string &control,
         m_bufferProcessor->setNeedsRotation(m_rotationEnabled);
         return Status::OK;
     }
+    if (control == "rgbRotate180") {
+#ifdef HAS_RGB_CAMERA
+        auto *processor = dynamic_cast<BufferProcessor *>(m_bufferProcessor);
+        if (!processor) {
+            return Status::UNAVAILABLE;
+        }
+        processor->setRgbRotate180(value == "1");
+        return Status::OK;
+#else
+        return Status::UNAVAILABLE;
+#endif
+    }
     if (control == "netlinktest") {
         return Status::OK;
     }
