@@ -36,12 +36,12 @@ namespace aditof {
  * TEMPORARY (two depth compute libraries): remove this loader, and link the
  * library again, once one library has every algorithm.
  *
- * For now lens scatter compensation has its own build of the library, found
- * in a "lens_scatter" folder next to the standard one (or
- * $ADITOF_TOFI_LENS_SCATTER_LIBDIR); the standard one is next to libaditof
- * (or $ADITOF_TOFI_LIBDIR). Both are loaded side by side; each compute
- * context keeps using the library that created it. Once one library has
- * every algorithm, an empty lens scatter folder makes both use it.
+ * For now lens scatter compensation has its own build of the library
+ * (libtofi_ls_compute.so + libtofi_ls_config.so), found next to libaditof
+ * (or in $ADITOF_TOFI_LENS_SCATTER_LIBDIR); the standard one is next to
+ * libaditof (or in $ADITOF_TOFI_LIBDIR). Both are loaded side by side; each
+ * compute context keeps using the library that created it. Once one library
+ * has every algorithm, removing the libtofi_ls_* files makes both use it.
  */
 namespace depth_compute_library {
 

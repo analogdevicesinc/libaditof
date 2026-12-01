@@ -378,11 +378,11 @@ if (ON_TARGET) # ON TARGET
             DESTINATION
             ${CMAKE_INSTALL_LIBDIR}
         )
-        if(EXISTS "${LIBTOFI_LENS_SCATTER_LIBDIR_PATH}/libtofi_compute.so")
+        if(EXISTS "${LIBTOFI_LENS_SCATTER_LIBDIR_PATH}/libtofi_ls_compute.so")
             install(FILES
-                "${LIBTOFI_LENS_SCATTER_LIBDIR_PATH}/libtofi_compute.so"
-                "${LIBTOFI_LENS_SCATTER_LIBDIR_PATH}/libtofi_config.so"
-                DESTINATION ${CMAKE_INSTALL_LIBDIR}/lens_scatter
+                "${LIBTOFI_LENS_SCATTER_LIBDIR_PATH}/libtofi_ls_compute.so"
+                "${LIBTOFI_LENS_SCATTER_LIBDIR_PATH}/libtofi_ls_config.so"
+                DESTINATION ${CMAKE_INSTALL_LIBDIR}
             )
         endif()
     endif()
