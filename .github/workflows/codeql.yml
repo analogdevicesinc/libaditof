@@ -13,9 +13,9 @@ name: "CodeQL Advanced"
 
 on:
   push:
-    branches: [ "main"]
+    branches: [ "rel-8.0.0-ga"]
   pull_request:
-    branches: [ "main"]
+    branches: [ "rel-8.0.0-ga"]
 
 jobs:
   analyze:
