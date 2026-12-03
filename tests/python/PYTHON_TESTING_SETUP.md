@@ -50,7 +50,6 @@ Python dependencies:
 ```
 pytest>=7.0
 numpy>=1.20
-matplotlib>=3.3
 ```
 
 ### 4. **CMakeLists.txt (tests/python/)**
@@ -168,8 +167,7 @@ Both are controlled by `BUILD_TESTING` CMake option.
 1. **Pytest over unittest** - Modern syntax, better fixtures, cleaner error messages
 2. **Graceful skipping** - Tests skip without failure when hardware unavailable
 3. **NumPy included** - Validates numpy integration for data handling
-4. **Matplotlib dependency** - Allows testing visualization code paths in future
-5. **CMake integration** - Tests run as part of standard build workflow
+4. **CMake integration** - Tests run as part of standard build workflow
 
 ## CI/CD Compatibility
 
@@ -185,6 +183,5 @@ The test suite is CI/CD friendly:
 Potential additions:
 1. **Mock-based tests** - Mock camera hardware for more comprehensive testing
 2. **Performance benchmarks** - pytest-benchmark integration
-3. **Visualization tests** - Mocked matplotlib output validation
-4. **Network tests** - Parameterized IP address testing with fixtures
-5. **Data validation** - Detailed frame data format validation
+3. **Network tests** - Parameterized IP address testing with fixtures
+4. **Data validation** - Detailed frame data format validation
