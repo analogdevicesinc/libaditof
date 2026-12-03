@@ -9,7 +9,7 @@ Both helper scripts are located in `tests/python/`:
 ### `tests/python/setup_python_test_env.sh`
 Comprehensive setup script that:
 - Checks Python installation
-- Installs Python test dependencies (pytest, numpy, matplotlib)
+- Installs Python test dependencies (pytest, numpy)
 - Builds the project with Python bindings enabled
 - Sets up the test environment
 - Runs the test suite
@@ -121,11 +121,10 @@ export PYTHONPATH="$(pwd)/build:$(pwd)/build/sdk:$PYTHONPATH"
 Installed automatically by the setup script:
 - pytest >= 7.0
 - numpy >= 1.20
-- matplotlib >= 3.3
 
 Install manually with:
 ```bash
-pip install pytest numpy matplotlib
+pip install pytest numpy
 ```
 
 ## Troubleshooting

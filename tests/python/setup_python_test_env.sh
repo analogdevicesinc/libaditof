@@ -121,11 +121,11 @@ main() {
     # Step 2: Install Python test dependencies
     print_info "Installing Python test dependencies..."
     if [ "$VERBOSE" = true ]; then
-        pip install -q pytest numpy matplotlib
+        pip install -q pytest numpy
     else
-        pip install -q pytest numpy matplotlib 2>/dev/null || {
+        pip install -q pytest numpy 2>/dev/null || {
             print_warning "Some packages may need to be installed manually"
-            pip install pytest numpy matplotlib
+            pip install pytest numpy
         }
     fi
     print_success "Python dependencies installed"
@@ -227,7 +227,6 @@ main() {
         echo "Python: $PYTHON_VERSION"
         echo "pytest: $(pytest --version 2>/dev/null || echo 'not found')"
         echo "numpy: $(python3 -c 'import numpy; print(numpy.__version__)' 2>/dev/null || echo 'not found')"
-        echo "matplotlib: $(python3 -c 'import matplotlib; print(matplotlib.__version__)' 2>/dev/null || echo 'not found')"
         echo "Build directory: ${SCRIPT_DIR}/build"
         echo "PYTHONPATH: $PYTHONPATH"
         echo ""
