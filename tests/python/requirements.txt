@@ -5,7 +5,6 @@ This file lists the dependencies needed to run the Python tests.
 ```
 pytest>=7.0
 numpy>=1.20
-matplotlib>=3.3
 ```
 
 ## Installation
