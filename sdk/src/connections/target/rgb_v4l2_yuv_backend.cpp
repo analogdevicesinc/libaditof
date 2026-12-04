@@ -376,21 +376,15 @@ bool RGBV4L2YuvBackend::getFrame(RGBFrame &frame, uint32_t timeoutMs) {
         return false;
     }
 
-    if (m_config.embeddedData == RGBEmbeddedDataLocation::NONE) {
-        RgbFrameMetadata metadata;
-        metadata.outputFrameCount = m_standInCounter.next(monotonicUs);
-        metadata.inputFrameCount = metadata.outputFrameCount;
-        metadata.outputTimestampMs = monotonicUs / 1000;
-        metadata.inputTimestampMs = metadata.outputTimestampMs;
-        writeGw5AncillaryData(metadata, frame.embeddedData);
-    }
-
     frame.width = width;
     frame.height = height;
     frame.stride = static_cast<uint32_t>(rowBytes);
     frame.format = m_format;
     frame.sequence = sequence;
     frame.monotonicUs = monotonicUs;
+    if (m_config.embeddedData == RGBEmbeddedDataLocation::NONE) {
+        m_standInCounter.stamp(frame);
+    }
     ++m_frameCount;
     return true;
 }

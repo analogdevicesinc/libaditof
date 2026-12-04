@@ -31,8 +31,8 @@ namespace aditof {
  * The camera is triggered by the depth stream, so start() only arms it; no
  * frame arrives until depth streaming starts. The GW5200 embedded data is
  * copied into RGBFrame::embeddedData from the location given in the config;
- * with RGBEmbeddedDataLocation::NONE a stand-in packet carrying the V4L2
- * sequence is written instead, so frame-number pairing still works.
+ * with RGBEmbeddedDataLocation::NONE the frame metadata carries a stand-in
+ * frame count instead, so frame-number pairing still works.
  */
 class RGBV4L2YuvBackend : public RGBBackend_Internal {
   public:
