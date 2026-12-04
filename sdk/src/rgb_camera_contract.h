@@ -56,17 +56,8 @@ Gw5AncillaryStatus parseGw5AncillaryData(const uint8_t *data, size_t size,
                                          RgbFrameMetadata &metadata);
 
 /**
- * @brief Encodes @p metadata as a GW5 ancillary-data packet.
- *
- * Stands in for the camera on hardware without embedded data; fields not in
- * RgbFrameMetadata are zero.
- */
-void writeGw5AncillaryData(const RgbFrameMetadata &metadata,
-                           std::vector<uint8_t> &packet);
-
-/**
- * @brief Frame count for the stand-in packet that, like the GW5200 counter,
- * also advances for frames the host never received.
+ * @brief Frame count for cameras without embedded data that, like the GW5200
+ * counter, also advances for frames the host never received.
  *
  * The V4L2 sequence counts delivered frames only, so frames the driver drops
  * (consumer stalled) would put it behind the depth frame number for good.
@@ -78,6 +69,9 @@ class StandInFrameCounter {
     void reset() { *this = StandInFrameCounter(); }
     /// Count for a frame captured at @p monotonicUs (0: unknown, adds one).
     uint32_t next(uint64_t monotonicUs);
+    /// Fills @p frame.metadata from the count and frame.monotonicUs, for
+    /// frame-number pairing; clears frame.embeddedData.
+    void stamp(RGBFrame &frame);
 
   private:
     bool m_started = false;

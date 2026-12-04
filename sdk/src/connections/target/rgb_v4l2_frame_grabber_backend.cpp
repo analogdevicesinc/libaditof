@@ -409,14 +409,8 @@ bool RGBV4L2FrameGrabberBackend::getFrame(RGBFrame &frame, uint32_t timeoutMs) {
     convertToBgr(m_rawCopy.data(), frame);
     frame.sequence = sequence;
     frame.monotonicUs = monotonicUs;
-
-    // Stand-in for the GW5200 embedded data: this sensor sends none.
-    RgbFrameMetadata metadata;
-    metadata.outputFrameCount = m_standInCounter.next(monotonicUs);
-    metadata.inputFrameCount = metadata.outputFrameCount;
-    metadata.outputTimestampMs = frame.monotonicUs / 1000;
-    metadata.inputTimestampMs = metadata.outputTimestampMs;
-    writeGw5AncillaryData(metadata, frame.embeddedData);
+    // This sensor sends no embedded data; count frames for pairing instead.
+    m_standInCounter.stamp(frame);
 
     ++m_frameCount;
     return true;

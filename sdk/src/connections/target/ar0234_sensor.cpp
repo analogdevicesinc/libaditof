@@ -174,7 +174,7 @@ Status RGBSensor::getFrame(RGBFrame &frame, uint32_t timeoutMs) {
         return Status::GENERIC_ERROR;
     }
 
-    frame.hasMetadata = false;
+    // Backends without embedded data fill frame.metadata themselves.
     if (!frame.embeddedData.empty()) {
         const Gw5AncillaryStatus parsed = parseGw5AncillaryData(
             frame.embeddedData.data(), frame.embeddedData.size(),
