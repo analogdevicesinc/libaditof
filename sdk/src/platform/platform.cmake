@@ -10,6 +10,9 @@ set(PLATFORM_DESKEW_ENABLED -1)
 set(PLATFORM_RGB_FSYNC_HIGH_TIME_US -1)
 # Whether the module carries an RGBD calibration (0x30) the SDK should read
 set(PLATFORM_READ_RGBD_CALIBRATION 1)
+# Where the RGB camera puts its GW5 embedded data in each V4L2 buffer:
+# 0 = not delivered, 1 = line before the image, 2 = line after the image
+set(PLATFORM_RGB_EMBEDDED_DATA 0)
 
 if(NVIDIA)
     set(PLATFORM_NAME "NVIDIA Jetson Orin Nano")
@@ -28,12 +31,14 @@ if(NVIDIA)
         # the deserializer is configured for 1.5 Gbps/lane without deskew.
         # The RGB ISP runs slave firmware triggered by the ADSD3500 FSYNC
         # (FW 8.3.0+, 4 ms high time), and the module has no RGBD calibration.
+        # Its GW5 embedded data arrives as the line after the image.
         set(PLATFORM_NAME "NVIDIA Jetson Orin Nano (GMSL3)")
         set(PLATFORM_RESET_GPIO "PP.01")
         set(PLATFORM_MIPI_OUTPUT_SPEED 3) # 1.5 Gbps
         set(PLATFORM_DESKEW_ENABLED 0)
         set(PLATFORM_RGB_FSYNC_HIGH_TIME_US 4000)
         set(PLATFORM_READ_RGBD_CALIBRATION 0)
+        set(PLATFORM_RGB_EMBEDDED_DATA 2)
         message(STATUS "Configured for NVIDIA Jetson platform (GMSL3)")
     else()
         message(STATUS "Configured for NVIDIA Jetson platform")

@@ -27,5 +27,7 @@
 #define PLATFORM_RGB_FSYNC_HIGH_TIME_US @PLATFORM_RGB_FSYNC_HIGH_TIME_US@
 // 1 if the module carries an RGBD calibration (0x30) to read, else 0
 #define PLATFORM_READ_RGBD_CALIBRATION @PLATFORM_READ_RGBD_CALIBRATION@
+// RGB GW5 embedded data: 0 = none, 1 = line before image, 2 = line after
+#define PLATFORM_RGB_EMBEDDED_DATA @PLATFORM_RGB_EMBEDDED_DATA@
 
 #endif // PLATFORM_CONFIG_H

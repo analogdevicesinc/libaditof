@@ -184,8 +184,9 @@ Each platform defines the following in `platform.cmake`:
 | `PLATFORM_DESKEW_ENABLED` | 1 | -1 (chip default) | -1 (chip default) |
 | `PLATFORM_RGB_FSYNC_HIGH_TIME_US` | -1 (not configured) | -1 | -1 |
 | `PLATFORM_READ_RGBD_CALIBRATION` | 1 | 1 | 1 |
+| `PLATFORM_RGB_EMBEDDED_DATA` | 0 (none) | 0 | 0 |
 
-With `-DWITH_GMSL=ON` (NVIDIA only, ToF camera behind a MAX96723A/MAX96726A GMSL3 link), NVIDIA uses `PLATFORM_RESET_GPIO` "PP.01" (`TOFISP_RST_L`; `PAC.00` is the GMSL power enable there), `PLATFORM_MIPI_OUTPUT_SPEED` 3 (1.5 Gbps), `PLATFORM_DESKEW_ENABLED` 0, `PLATFORM_RGB_FSYNC_HIGH_TIME_US` 4000 (RGB builds enable the ADSD3500 RGB FSYNC output after every reset, for the slave-mode RGB ISP firmware) and `PLATFORM_READ_RGBD_CALIBRATION` 0 (the module has no RGBD calibration).
+With `-DWITH_GMSL=ON` (NVIDIA only, ToF camera behind a MAX96723A/MAX96726A GMSL3 link), NVIDIA uses `PLATFORM_RESET_GPIO` "PP.01" (`TOFISP_RST_L`; `PAC.00` is the GMSL power enable there), `PLATFORM_MIPI_OUTPUT_SPEED` 3 (1.5 Gbps), `PLATFORM_DESKEW_ENABLED` 0, `PLATFORM_RGB_FSYNC_HIGH_TIME_US` 4000 (RGB builds enable the ADSD3500 RGB FSYNC output after every reset, for the slave-mode RGB ISP firmware), `PLATFORM_READ_RGBD_CALIBRATION` 0 (the module has no RGBD calibration) and `PLATFORM_RGB_EMBEDDED_DATA` 2 (the GW5 embedded data is the line after the image; it is parsed into `RGBFrame::metadata`). Without embedded data, `RGBFrame::metadata` carries a stand-in frame count for RGB/depth pairing.
 
 These variables are substituted into `platform_config.h.in` during CMake configuration, generating `build/libaditof/sdk/platform_config.h`.
 

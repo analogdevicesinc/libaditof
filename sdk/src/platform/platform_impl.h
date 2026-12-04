@@ -80,6 +80,12 @@ class Platform {
     bool hasChipRgbdCalibration() const;
 
     /**
+     * @brief Where the RGB camera puts its GW5 embedded data in each buffer
+     * @return 0 = not delivered, 1 = line before the image, 2 = line after
+     */
+    int getRgbEmbeddedDataLocation() const;
+
+    /**
      * @brief Configure media pipeline for frame capture (platform-specific)
      * @param[in] videoDevice Video device path (e.g., /dev/video0)
      * @param[in] width Frame width
