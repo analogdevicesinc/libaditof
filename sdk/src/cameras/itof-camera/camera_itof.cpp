@@ -1995,32 +1995,52 @@ aditof::Status CameraItof::readSerialNumber(std::string &serialNumber,
     return status;
 }
 
-// Chip ToF intrinsics (floats 0-13: fx,fy,cx,cy,codx,cody,k1-k6,p2,p1) are in
-// the sensor's native frame; express them in the 90° rotated frame (CW, or
-// CCW when @p ccw is set, matching the frame rotation).
-static void rotateChipToFIntrinsics(float f[14], uint32_t nativeWidth,
-                                    uint32_t nativeHeight, bool ccw) {
+// Image rotations an intrinsics set can be expressed in.
+enum class IntrinsicsRotation { CW90, CCW90, R180 };
+
+// Intrinsics (floats 0-13: fx,fy,cx,cy,codx,cody,k1-k6,p2,p1) of a W x H
+// image, expressed in the same image rotated by @p rotation. Radial terms are
+// unchanged; the centre of distortion and the tangential terms follow the
+// normalised-coordinate change of the rotation.
+static void rotateIntrinsics(float f[14], uint32_t width, uint32_t height,
+                             IntrinsicsRotation rotation) {
     const float fx = f[0], fy = f[1], cx = f[2], cy = f[3];
     const float codx = f[4], cody = f[5], p2 = f[12], p1 = f[13];
+    const float maxX = static_cast<float>(width) - 1.0f;
+    const float maxY = static_cast<float>(height) - 1.0f;
 
-    f[0] = fy;
-    f[1] = fx;
-    if (ccw) {
-        f[2] = cy;
-        f[3] = static_cast<float>(nativeWidth) - 1.0f - cx;
-        f[4] = cody;
-        f[5] = -codx;
-        // (x,y) -> (y,-x) maps tangential terms p1' = -p2, p2' = p1
-        f[13] = -p2;
-        f[12] = p1;
-    } else {
-        f[2] = static_cast<float>(nativeHeight) - 1.0f - cy;
+    switch (rotation) {
+    case IntrinsicsRotation::CW90:
+        // (x,y) -> (-y,x)
+        f[0] = fy;
+        f[1] = fx;
+        f[2] = maxY - cy;
         f[3] = cx;
         f[4] = -cody;
         f[5] = codx;
-        // (x,y) -> (-y,x) maps tangential terms p1' = p2, p2' = -p1
-        f[13] = p2;
-        f[12] = -p1;
+        f[13] = p2;  // p1' = p2
+        f[12] = -p1; // p2' = -p1
+        break;
+    case IntrinsicsRotation::CCW90:
+        // (x,y) -> (y,-x)
+        f[0] = fy;
+        f[1] = fx;
+        f[2] = cy;
+        f[3] = maxX - cx;
+        f[4] = cody;
+        f[5] = -codx;
+        f[13] = -p2; // p1' = -p2
+        f[12] = p1;  // p2' = p1
+        break;
+    case IntrinsicsRotation::R180:
+        // (x,y) -> (-x,-y)
+        f[2] = maxX - cx;
+        f[3] = maxY - cy;
+        f[4] = -codx;
+        f[5] = -cody;
+        f[13] = -p1;
+        f[12] = -p2;
+        break;
     }
 }
 
@@ -2082,11 +2102,15 @@ void CameraItof::composeRGBDCalibration(uint8_t data[160]) const {
                                             modeData) == aditof::Status::OK) {
         toModeToFIntrinsics(tof, modeData);
     }
+    // Chip ToF intrinsics are in the sensor's native frame; express them in
+    // the rotated frames the SDK delivers.
+    const bool tofCCW =
+        aditof::platform::Platform::getInstance().isToFRotationCCW();
     if (m_rotationEnabled && m_modeDetailsCache.baseResolutionHeight > 0) {
-        rotateChipToFIntrinsics(
-            tof, m_modeDetailsCache.baseResolutionWidth,
-            m_modeDetailsCache.baseResolutionHeight,
-            aditof::platform::Platform::getInstance().isToFRotationCCW());
+        rotateIntrinsics(tof, m_modeDetailsCache.baseResolutionWidth,
+                         m_modeDetailsCache.baseResolutionHeight,
+                         tofCCW ? IntrinsicsRotation::CCW90
+                                : IntrinsicsRotation::CW90);
     }
     std::memcpy(data, tof, sizeof(tof));
 }
