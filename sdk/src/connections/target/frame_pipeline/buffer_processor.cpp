@@ -401,9 +401,15 @@ void BufferProcessor::convertRawToInt16(uint8_t *raw, size_t sizeBytes) {
 
 void BufferProcessor::rotateEntireToFiBuffer(const uint16_t *src, uint16_t *dst,
                                              uint32_t width, uint32_t height,
-                                             uint32_t bufferSize) {
+                                             uint32_t bufferSize, bool ccw) {
     // L1-block staging: T=64 tile sweep, all planes fused in one pass.
     // blkD 8KB + blkA 8KB + blkC 16KB = 32KB < L1D 64KB → scatter reads stay in L1.
+    //
+    // Output is H wide and W tall. Source pixel (r, c) goes to
+    //   90° CW:  row c,         column H-1-r
+    //   90° CCW: row W-1-c,     column r
+    // so a source column is written as one contiguous output row segment:
+    // CW writes it bottom-up (r descending), CCW top-down (r ascending).
 
     const uint32_t W = width;
     const uint32_t H = height;
@@ -414,9 +420,15 @@ void BufferProcessor::rotateEntireToFiBuffer(const uint16_t *src, uint16_t *dst,
     const bool hasConf = bufferSize > numPixels + m_abFrameSize;
     constexpr uint32_t T = 64;
 
-    // Three explicit branch-free code paths so the hot inner loop contains no conditionals.
+    // Start of the output row segment that receives source column (tc + c)
+    // of the tile starting at row tr with tH rows.
+    auto dstOffset = [&](uint32_t col, uint32_t tr, uint32_t tH) -> size_t {
+        return ccw ? static_cast<size_t>(W - 1 - col) * H + tr
+                   : static_cast<size_t>(col) * H + (H - tr - tH);
+    };
+
+    // Three explicit code paths so the hot inner loop contains no conditionals.
     // Each path fuses all active planes into one tile sweep (single pass over src/dst).
-    // blkD 8KB + blkA 8KB + blkC 16KB = 32KB < L1D 64KB → scatter reads stay in L1.
     if (!hasAB && !hasConf) {
         // --- depth only ---
         uint16_t blkD[T][T];
@@ -428,10 +440,14 @@ void BufferProcessor::rotateEntireToFiBuffer(const uint16_t *src, uint16_t *dst,
                     memcpy(blkD[r], &src[(tr + r) * W + tc],
                            tW * sizeof(uint16_t));
                 for (uint32_t c = 0; c < tW; c++) {
-                    uint16_t *__restrict__ d =
-                        &dst[(tc + c) * H + (H - tr - tH)];
-                    for (int32_t r = (int32_t)tH - 1; r >= 0; r--)
-                        *d++ = blkD[r][c];
+                    uint16_t *__restrict__ d = &dst[dstOffset(tc + c, tr, tH)];
+                    if (ccw) {
+                        for (uint32_t r = 0; r < tH; r++)
+                            *d++ = blkD[r][c];
+                    } else {
+                        for (int32_t r = (int32_t)tH - 1; r >= 0; r--)
+                            *d++ = blkD[r][c];
+                    }
                 }
             }
         }
@@ -451,13 +467,19 @@ void BufferProcessor::rotateEntireToFiBuffer(const uint16_t *src, uint16_t *dst,
                            tW * sizeof(uint16_t));
                 }
                 for (uint32_t c = 0; c < tW; c++) {
-                    uint16_t *__restrict__ d =
-                        &dst[(tc + c) * H + (H - tr - tH)];
-                    uint16_t *__restrict__ d2 =
-                        &da[(tc + c) * H + (H - tr - tH)];
-                    for (int32_t r = (int32_t)tH - 1; r >= 0; r--) {
-                        *d++ = blkD[r][c];
-                        *d2++ = blkA[r][c];
+                    const size_t o = dstOffset(tc + c, tr, tH);
+                    uint16_t *__restrict__ d = &dst[o];
+                    uint16_t *__restrict__ d2 = &da[o];
+                    if (ccw) {
+                        for (uint32_t r = 0; r < tH; r++) {
+                            *d++ = blkD[r][c];
+                            *d2++ = blkA[r][c];
+                        }
+                    } else {
+                        for (int32_t r = (int32_t)tH - 1; r >= 0; r--) {
+                            *d++ = blkD[r][c];
+                            *d2++ = blkA[r][c];
+                        }
                     }
                 }
             }
@@ -485,16 +507,22 @@ void BufferProcessor::rotateEntireToFiBuffer(const uint16_t *src, uint16_t *dst,
                            tW * sizeof(uint32_t));
                 }
                 for (uint32_t c = 0; c < tW; c++) {
-                    uint16_t *__restrict__ d =
-                        &dst[(tc + c) * H + (H - tr - tH)];
-                    uint16_t *__restrict__ d2 =
-                        &da[(tc + c) * H + (H - tr - tH)];
-                    uint32_t *__restrict__ d3 =
-                        &dc[(tc + c) * H + (H - tr - tH)];
-                    for (int32_t r = (int32_t)tH - 1; r >= 0; r--) {
-                        *d++ = blkD[r][c];
-                        *d2++ = blkA[r][c];
-                        *d3++ = blkC[r][c];
+                    const size_t o = dstOffset(tc + c, tr, tH);
+                    uint16_t *__restrict__ d = &dst[o];
+                    uint16_t *__restrict__ d2 = &da[o];
+                    uint32_t *__restrict__ d3 = &dc[o];
+                    if (ccw) {
+                        for (uint32_t r = 0; r < tH; r++) {
+                            *d++ = blkD[r][c];
+                            *d2++ = blkA[r][c];
+                            *d3++ = blkC[r][c];
+                        }
+                    } else {
+                        for (int32_t r = (int32_t)tH - 1; r >= 0; r--) {
+                            *d++ = blkD[r][c];
+                            *d2++ = blkA[r][c];
+                            *d3++ = blkC[r][c];
+                        }
                     }
                 }
             }
@@ -1649,7 +1677,8 @@ void BufferProcessor::processThread() {
 
         } // end if (tofi_compute_io_buff)
 
-        // Apply 90-degree clockwise rotation if needed
+        // Apply 90-degree rotation if needed: clockwise by default,
+        // counter-clockwise where the platform mounts the module that way (GMSL3)
         if (m_needsRotation && !rawBypass) {
             // Rotate from tofi_compute_io_buff into m_rotationOutputBuffer (no memcpy).
             // Then swap the two shared_ptrs: tofi_compute_io_buff gets the rotated result,
@@ -1666,7 +1695,8 @@ void BufferProcessor::processThread() {
 
             rotateEntireToFiBuffer(
                 tofi_compute_io_buff.get(), m_rotationOutputBuffer.get(),
-                outW, outH, tofiBufSize);
+                outW, outH, tofiBufSize,
+                aditof::platform::Platform::getInstance().isToFRotationCCW());
             std::swap(tofi_compute_io_buff, m_rotationOutputBuffer);
 
             // Restore metadata to the first 128 bytes of the AB section

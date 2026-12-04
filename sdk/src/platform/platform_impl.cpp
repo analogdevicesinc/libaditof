@@ -485,6 +485,23 @@ int Platform::getRgbEmbeddedDataLocation() const {
 }
 
 /**
+ * @brief ToF frame rotation direction when rotation is enabled.
+ *
+ * @return true for 90 deg counter-clockwise (GMSL3 module mounting), false
+ *         for the default 90 deg clockwise.
+ */
+bool Platform::isToFRotationCCW() const { return PLATFORM_TOF_ROTATE_CCW != 0; }
+
+/**
+ * @brief Default for rgbRotate180 when the camera JSON does not set it.
+ *
+ * @return true where the RGB camera is mounted upside down (GMSL3).
+ */
+bool Platform::rgbRotate180ByDefault() const {
+    return PLATFORM_RGB_ROTATE_180 != 0;
+}
+
+/**
  * @brief Configures the media pipeline for video device and sensor.
  *
  * Sets up the hardware media controller pipeline to match the specified video

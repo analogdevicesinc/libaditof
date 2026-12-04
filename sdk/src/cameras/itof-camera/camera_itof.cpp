@@ -106,11 +106,12 @@ static const char *fusionMethodName(aditof::ModeFusionMethod method) {
 }
 
 /**
- * @brief Rotates XYZ lookup tables 90° clockwise for portrait VGA orientation.
+ * @brief Rotates XYZ lookup tables 90° for portrait VGA orientation.
  *
- * Performs an in-place 90° clockwise rotation of the X, Y, Z coefficient tables
- * used for 3D pointcloud generation. Also rotates the 3D coordinate system:
- * (x, y, z) → (-y, x, z) to maintain correct world-space alignment after rotation.
+ * Performs a 90° clockwise (default) or counter-clockwise rotation of the
+ * X, Y, Z coefficient tables used for 3D pointcloud generation. Also rotates
+ * the 3D coordinate system to keep world-space alignment after rotation:
+ * (x, y, z) → (-y, x, z) for clockwise, (y, -x, z) for counter-clockwise.
  *
  * This operation is required when the imager is mounted in portrait orientation
  * (e.g., ADTF3066 in VGA mode) but pointcloud output should match landscape
@@ -124,9 +125,11 @@ static const char *fusionMethodName(aditof::ModeFusionMethod method) {
  * @param[in,out] p_z_table Pointer to Z coefficient table
  * @param[in] width Original frame width (number of columns before rotation)
  * @param[in] height Original frame height (number of rows before rotation)
+ * @param[in] ccw Rotate counter-clockwise instead of clockwise
  */
 void rotateXYZTables(const float **p_x_table, const float **p_y_table,
-                     const float **p_z_table, uint32_t width, uint32_t height) {
+                     const float **p_z_table, uint32_t width, uint32_t height,
+                     bool ccw) {
     if (!p_x_table || !p_y_table || !p_z_table || !*p_x_table || !*p_y_table ||
         !*p_z_table) {
         return;
@@ -180,15 +183,21 @@ void rotateXYZTables(const float **p_x_table, const float **p_y_table,
                 uint32_t srcRow = r0 + r;
                 for (uint32_t c = 0; c < cEnd; ++c) {
                     uint32_t srcCol = c0 + c;
-                    // 90° CW: (r,c) -> (c, H-1-r)
-                    uint32_t dstRow = srcCol;
-                    uint32_t dstCol = (height - 1) - srcRow;
-                    uint32_t dstIdx = dstRow * height + dstCol;
-
-                    // Coordinate transform: (x,y,z) -> (-y,x,z)
-                    dst_x[dstIdx] = -blkY[r][c];
-                    dst_y[dstIdx] = blkX[r][c];
-                    dst_z[dstIdx] = blkZ[r][c];
+                    if (ccw) {
+                        // 90° CCW: (r,c) -> (W-1-c, r); (x,y,z) -> (y,-x,z)
+                        uint32_t dstIdx =
+                            ((width - 1) - srcCol) * height + srcRow;
+                        dst_x[dstIdx] = blkY[r][c];
+                        dst_y[dstIdx] = -blkX[r][c];
+                        dst_z[dstIdx] = blkZ[r][c];
+                    } else {
+                        // 90° CW: (r,c) -> (c, H-1-r); (x,y,z) -> (-y,x,z)
+                        uint32_t dstIdx =
+                            srcCol * height + ((height - 1) - srcRow);
+                        dst_x[dstIdx] = -blkY[r][c];
+                        dst_y[dstIdx] = blkX[r][c];
+                        dst_z[dstIdx] = blkZ[r][c];
+                    }
                 }
             }
         }
@@ -830,9 +839,18 @@ aditof::Status CameraItof::setMode(const uint8_t &mode) {
         m_depthSensor->setControl("enableRotation", rotationValue);
 
         // The RGB camera sends its image rotated 180° from the calibrated one.
+        // Platforms where it is mounted that way (GMSL3) default to on; a
+        // loaded camera JSON that sets rgbRotate180 decides otherwise.
         auto rotate180It = iniKeyValPairs.find("rgbRotate180");
-        const bool rgbRotate180 = rotate180It != iniKeyValPairs.end() &&
+        const bool iniRotate180 = rotate180It != iniKeyValPairs.end() &&
                                   rotate180It->second == "1";
+        const bool jsonSetsRotate180 =
+            m_userJsonLoaded && rotate180It != iniKeyValPairs.end();
+        const bool rgbRotate180 =
+            jsonSetsRotate180 ? iniRotate180
+                              : (iniRotate180 ||
+                                 aditof::platform::Platform::getInstance()
+                                     .rgbRotate180ByDefault());
         // Where the pipeline turns the RGB frames upright, the fusion sees the
         // calibrated orientation.
         const bool rgbRotatedUpright =
@@ -1132,12 +1150,14 @@ aditof::Status CameraItof::setMode(const uint8_t &mode) {
 
             // Rotate XYZ tables if rotation is enabled
             if (m_rotationEnabled) {
-                LOG(INFO) << "Rotating XYZ tables 90° CW for mode "
-                          << (int)mode;
+                const bool ccw = aditof::platform::Platform::getInstance()
+                                     .isToFRotationCCW();
+                LOG(INFO) << "Rotating XYZ tables 90° " << (ccw ? "CCW" : "CW")
+                          << " for mode " << (int)mode;
                 rotateXYZTables(&xyzTable.p_x_table, &xyzTable.p_y_table,
                                 &xyzTable.p_z_table,
                                 m_modeDetailsCache.baseResolutionWidth,
-                                m_modeDetailsCache.baseResolutionHeight);
+                                m_modeDetailsCache.baseResolutionHeight, ccw);
                 m_calibrationMgr->setXYZTable(xyzTable);
                 LOG(INFO) << "XYZ tables rotated successfully";
             }
@@ -1967,20 +1987,32 @@ aditof::Status CameraItof::readSerialNumber(std::string &serialNumber,
 }
 
 // Chip ToF intrinsics (floats 0-13: fx,fy,cx,cy,codx,cody,k1-k6,p2,p1) are in
-// the sensor's native frame; express them in the 90° CW rotated frame.
-static void rotateChipToFIntrinsicsCW(float f[14], uint32_t nativeHeight) {
+// the sensor's native frame; express them in the 90° rotated frame (CW, or
+// CCW when @p ccw is set, matching the frame rotation).
+static void rotateChipToFIntrinsics(float f[14], uint32_t nativeWidth,
+                                    uint32_t nativeHeight, bool ccw) {
     const float fx = f[0], fy = f[1], cx = f[2], cy = f[3];
     const float codx = f[4], cody = f[5], p2 = f[12], p1 = f[13];
 
     f[0] = fy;
     f[1] = fx;
-    f[2] = static_cast<float>(nativeHeight) - 1.0f - cy;
-    f[3] = cx;
-    f[4] = -cody;
-    f[5] = codx;
-    // (x,y) -> (-y,x) maps tangential terms p1' = p2, p2' = -p1
-    f[13] = p2;
-    f[12] = -p1;
+    if (ccw) {
+        f[2] = cy;
+        f[3] = static_cast<float>(nativeWidth) - 1.0f - cx;
+        f[4] = cody;
+        f[5] = -codx;
+        // (x,y) -> (y,-x) maps tangential terms p1' = -p2, p2' = p1
+        f[13] = -p2;
+        f[12] = p1;
+    } else {
+        f[2] = static_cast<float>(nativeHeight) - 1.0f - cy;
+        f[3] = cx;
+        f[4] = -cody;
+        f[5] = codx;
+        // (x,y) -> (-y,x) maps tangential terms p1' = p2, p2' = -p1
+        f[13] = p2;
+        f[12] = -p1;
+    }
 }
 
 #ifdef HAS_RGB_CAMERA
@@ -2042,7 +2074,10 @@ void CameraItof::composeRGBDCalibration(uint8_t data[160]) const {
         toModeToFIntrinsics(tof, modeData);
     }
     if (m_rotationEnabled && m_modeDetailsCache.baseResolutionHeight > 0) {
-        rotateChipToFIntrinsicsCW(tof, m_modeDetailsCache.baseResolutionHeight);
+        rotateChipToFIntrinsics(
+            tof, m_modeDetailsCache.baseResolutionWidth,
+            m_modeDetailsCache.baseResolutionHeight,
+            aditof::platform::Platform::getInstance().isToFRotationCCW());
     }
     std::memcpy(data, tof, sizeof(tof));
 }

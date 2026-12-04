@@ -7,11 +7,12 @@
 #include "recording_manager.h"
 #include "calibration_manager.h"
 #include "camera_configuration.h"
+#include "platform/platform_impl.h"
 
 // Forward declare rotateXYZTables to avoid circular dependency
 extern void rotateXYZTables(const float **p_x_table, const float **p_y_table,
                             const float **p_z_table, uint32_t width,
-                            uint32_t height);
+                            uint32_t height, bool ccw);
 
 #include "tofi/algorithms.h"
 #include <aditof/frame_definitions.h>
@@ -380,11 +381,14 @@ RecordingManager::loadPlaybackHeader(DepthSensorModeDetails &modeDetailsCache,
 
     // Rotate XYZ tables if recording was made with rotation enabled
     if (rotationEnabled) {
-        LOG(INFO) << "[PLAYBACK] Rotating XYZ tables 90° CW to match recording";
+        const bool ccw =
+            aditof::platform::Platform::getInstance().isToFRotationCCW();
+        LOG(INFO) << "[PLAYBACK] Rotating XYZ tables 90° "
+                  << (ccw ? "CCW" : "CW") << " to match recording";
         rotateXYZTables(&xyzTable.p_x_table, &xyzTable.p_y_table,
                         &xyzTable.p_z_table,
                         modeDetailsCache.baseResolutionWidth,
-                        modeDetailsCache.baseResolutionHeight);
+                        modeDetailsCache.baseResolutionHeight, ccw);
         m_calibrationMgr->setXYZTable(xyzTable);
         LOG(INFO) << "[PLAYBACK] XYZ tables rotated successfully";
     }
