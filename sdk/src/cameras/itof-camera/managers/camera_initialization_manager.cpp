@@ -494,15 +494,18 @@ Status CameraInitializationManager::applyHardwareConfiguration() {
                   << m_config->getMipiOutputSpeed();
     }
 
-    // 4. Apply deskew configuration
-    if (m_config->getDeskewEnabled() > 0) {
+    // 4. Apply deskew configuration; a platform that explicitly disables
+    // deskew (GMSL3) needs the 0 written, not left at the chip default.
+    if (m_config->getDeskewEnabled() > 0 || platformDeskewEnabled == 0) {
         status = m_controller->setEnableDeskewAtStreamOn(
             m_config->getDeskewEnabled());
         if (status != Status::OK) {
-            LOG(ERROR) << "Failed to enable deskew at stream on";
+            LOG(ERROR) << "Failed to set deskew at stream on";
             return status;
         }
-        LOG(INFO) << "Deskew enabled at stream on";
+        LOG(INFO) << "Deskew at stream on "
+                  << (m_config->getDeskewEnabled() > 0 ? "enabled"
+                                                       : "disabled");
     }
 
     // 5. Temperature compensation configuration
