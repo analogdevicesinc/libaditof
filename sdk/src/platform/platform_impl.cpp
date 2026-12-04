@@ -475,6 +475,16 @@ bool Platform::hasChipRgbdCalibration() const {
 }
 
 /**
+ * @brief Where the RGB camera puts its GW5 embedded data in each buffer.
+ *
+ * @return 0 = not delivered (frames get a stand-in count), 1 = line before
+ *         the image, 2 = line after the image (GMSL3).
+ */
+int Platform::getRgbEmbeddedDataLocation() const {
+    return PLATFORM_RGB_EMBEDDED_DATA;
+}
+
+/**
  * @brief Configures the media pipeline for video device and sensor.
  *
  * Sets up the hardware media controller pipeline to match the specified video

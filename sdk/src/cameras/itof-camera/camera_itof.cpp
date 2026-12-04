@@ -1384,6 +1384,18 @@ void CameraItof::setRGBSensorInfo(const std::string &devicePath,
     rgbConfig.mode = fullSensor.mode_index;
     rgbConfig.width = fullSensor.width;
     rgbConfig.height = fullSensor.height;
+    switch (aditof::platform::Platform::getInstance()
+                .getRgbEmbeddedDataLocation()) {
+    case 1:
+        rgbConfig.embeddedData = aditof::RGBEmbeddedDataLocation::BUFFER_START;
+        break;
+    case 2:
+        rgbConfig.embeddedData = aditof::RGBEmbeddedDataLocation::BUFFER_END;
+        break;
+    default:
+        rgbConfig.embeddedData = aditof::RGBEmbeddedDataLocation::NONE;
+        break;
+    }
     m_rgbSensor = std::make_unique<aditof::RGBSensor>();
     m_rgbStatus.openStatus = m_rgbSensor->open(rgbConfig);
     if (m_rgbStatus.openStatus != aditof::Status::OK) {
