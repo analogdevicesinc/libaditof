@@ -13,6 +13,11 @@ set(PLATFORM_READ_RGBD_CALIBRATION 1)
 # Where the RGB camera puts its GW5 embedded data in each V4L2 buffer:
 # 0 = not delivered, 1 = line before the image, 2 = line after the image
 set(PLATFORM_RGB_EMBEDDED_DATA 0)
+# Mounting: ToF frame rotation direction when rotation is enabled
+# (0 = 90 deg clockwise, 1 = 90 deg counter-clockwise), and whether RGB frames
+# are rotated 180 deg by default (rgbRotate180 in the camera JSON overrides)
+set(PLATFORM_TOF_ROTATE_CCW 0)
+set(PLATFORM_RGB_ROTATE_180 0)
 
 if(NVIDIA)
     set(PLATFORM_NAME "NVIDIA Jetson Orin Nano")
@@ -32,6 +37,8 @@ if(NVIDIA)
         # The RGB ISP runs slave firmware triggered by the ADSD3500 FSYNC
         # (FW 8.3.0+, 4 ms high time), and the module has no RGBD calibration.
         # Its GW5 embedded data arrives as the line after the image.
+        # The module is mounted so the ToF frame needs 90 deg CCW and the RGB
+        # frame 180 deg to be upright.
         set(PLATFORM_NAME "NVIDIA Jetson Orin Nano (GMSL3)")
         set(PLATFORM_RESET_GPIO "PP.01")
         set(PLATFORM_MIPI_OUTPUT_SPEED 3) # 1.5 Gbps
@@ -39,6 +46,8 @@ if(NVIDIA)
         set(PLATFORM_RGB_FSYNC_HIGH_TIME_US 4000)
         set(PLATFORM_READ_RGBD_CALIBRATION 0)
         set(PLATFORM_RGB_EMBEDDED_DATA 2)
+        set(PLATFORM_TOF_ROTATE_CCW 1)
+        set(PLATFORM_RGB_ROTATE_180 1)
         message(STATUS "Configured for NVIDIA Jetson platform (GMSL3)")
     else()
         message(STATUS "Configured for NVIDIA Jetson platform")

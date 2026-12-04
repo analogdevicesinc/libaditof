@@ -286,7 +286,7 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
 #endif
     void rotateEntireToFiBuffer(const uint16_t *src, uint16_t *dst,
                                 uint32_t width, uint32_t height,
-                                uint32_t bufferSize);
+                                uint32_t bufferSize, bool ccw);
 
     // Alternate-mode (Dynamic Mode Switching) support
     struct AltModeConfig;

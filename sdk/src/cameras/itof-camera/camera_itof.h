@@ -56,7 +56,8 @@ class BufferProcessor;
 // XYZ table rotation utility function
 // Rotates X, Y, Z lookup tables 90° clockwise for portrait orientation
 void rotateXYZTables(const float **p_x_table, const float **p_y_table,
-                     const float **p_z_table, uint32_t width, uint32_t height);
+                     const float **p_z_table, uint32_t width, uint32_t height,
+                     bool ccw = false);
 
 namespace aditof {
 class Adsd3500Controller;

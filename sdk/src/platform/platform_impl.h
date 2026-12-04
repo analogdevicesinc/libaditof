@@ -86,6 +86,18 @@ class Platform {
     int getRgbEmbeddedDataLocation() const;
 
     /**
+     * @brief ToF frame rotation direction used when rotation is enabled
+     * @return true for 90 deg counter-clockwise (GMSL3), false for clockwise
+     */
+    bool isToFRotationCCW() const;
+
+    /**
+     * @brief Default for rgbRotate180 when the camera JSON does not set it
+     * @return true if RGB frames are rotated 180 deg by default (GMSL3)
+     */
+    bool rgbRotate180ByDefault() const;
+
+    /**
      * @brief Configure media pipeline for frame capture (platform-specific)
      * @param[in] videoDevice Video device path (e.g., /dev/video0)
      * @param[in] width Frame width
