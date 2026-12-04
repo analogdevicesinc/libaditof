@@ -508,6 +508,23 @@ Status CameraInitializationManager::applyHardwareConfiguration() {
                                                        : "disabled");
     }
 
+#ifdef HAS_RGB_CAMERA
+    // 4b. RGB FSYNC output; a reset clears it, and slave-mode RGB ISP
+    // firmware (GMSL3) captures nothing without it.
+    const int fsyncHighTimeUs =
+        aditof::platform::Platform::getInstance().getRgbFsyncHighTimeUs();
+    if (fsyncHighTimeUs > 0) {
+        status = m_controller->setRgbFsyncOutput(
+            static_cast<uint16_t>(fsyncHighTimeUs));
+        if (status != Status::OK) {
+            LOG(ERROR) << "Failed to enable the RGB FSYNC output";
+            return status;
+        }
+        LOG(INFO) << "RGB FSYNC output enabled, high time " << fsyncHighTimeUs
+                  << " us";
+    }
+#endif
+
     // 5. Temperature compensation configuration
     if (m_config->getTempCompensation() >= 0) {
         status = m_controller->setEnableTemperatureCompensation(

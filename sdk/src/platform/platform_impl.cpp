@@ -453,6 +453,28 @@ int Platform::getMipiOutputSpeed() const { return PLATFORM_MIPI_OUTPUT_SPEED; }
 int Platform::getDeskewEnabled() const { return PLATFORM_DESKEW_ENABLED; }
 
 /**
+ * @brief Retrieves the RGB FSYNC output high time for the platform.
+ *
+ * On GMSL3 builds the RGB ISP runs slave firmware that captures on the
+ * ADSD3500 FSYNC output, so the SDK has to enable it after every reset.
+ *
+ * @return High time in microseconds; -1 if not configured.
+ */
+int Platform::getRgbFsyncHighTimeUs() const {
+    return PLATFORM_RGB_FSYNC_HIGH_TIME_US;
+}
+
+/**
+ * @brief Whether the SDK should read the RGBD calibration (0x30) from chip.
+ *
+ * @return false on GMSL3 builds: the module has none, and the failed read
+ *         leaves the ADSD3500 in burst mode so STREAMON fails.
+ */
+bool Platform::hasChipRgbdCalibration() const {
+    return PLATFORM_READ_RGBD_CALIBRATION != 0;
+}
+
+/**
  * @brief Configures the media pipeline for video device and sensor.
  *
  * Sets up the hardware media controller pipeline to match the specified video

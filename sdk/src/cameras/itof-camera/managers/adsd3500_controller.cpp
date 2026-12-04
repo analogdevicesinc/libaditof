@@ -232,6 +232,21 @@ Status Adsd3500Controller::setEnableDeskewAtStreamOn(uint16_t value) {
                                                   value);
 }
 
+Status Adsd3500Controller::setRgbFsyncOutput(uint16_t highTimeUs) {
+    Status status = m_adsd3500Hardware->adsd3500_write_cmd(
+        ADSD3500_REG_RGB_FSYNC_CTRL, 0x0101);
+    if (status != Status::OK) {
+        return status;
+    }
+    status = m_adsd3500Hardware->adsd3500_write_cmd(
+        ADSD3500_REG_RGB_FSYNC_HIGH_TIME, highTimeUs);
+    if (status != Status::OK) {
+        return status;
+    }
+    return m_adsd3500Hardware->adsd3500_write_cmd(
+        ADSD3500_REG_RGB_FSYNC_CONFIG, 0x0003);
+}
+
 // ========== VCSEL Timing ==========
 Status Adsd3500Controller::setVCSELDelay(uint16_t delay) {
     return m_adsd3500Hardware->adsd3500_write_cmd(ADSD3500_REG_VCSEL_DELAY_SET,
