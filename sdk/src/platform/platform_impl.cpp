@@ -434,34 +434,23 @@ Status Platform::findToFSensors(std::vector<SensorInfo> &sensors) {
 /**
  * @brief Retrieves the MIPI output speed setting for the platform.
  *
- * Returns the configured MIPI CSI-2 data rate in Gbps. On NVIDIA Jetson,
- * defaults to 2.5 Gbps.
+ * Returns the ADSD3500 MIPI output speed code from platform.cmake. On NVIDIA
+ * Jetson this is 1 (2.5 Gbps), or 3 (1.5 Gbps) for GMSL3 builds.
  *
- * @return MIPI speed setting (1 for 2.5 Gbps on NVIDIA; -1 if not configured).
+ * @return MIPI speed setting; -1 if not configured.
  */
-int Platform::getMipiOutputSpeed() const {
-#ifdef NVIDIA
-    return 1; // 2.5 Gbps for NVIDIA Jetson
-#else
-    return -1; // Not configured for other platforms
-#endif
-}
+int Platform::getMipiOutputSpeed() const { return PLATFORM_MIPI_OUTPUT_SPEED; }
 
 /**
  * @brief Retrieves the deskew enable status for the platform.
  *
  * Returns whether deskew (geometric correction for sensor misalignment) is
- * enabled on this platform. On NVIDIA Jetson, deskew is enabled.
+ * enabled on this platform, from platform.cmake. On NVIDIA Jetson deskew is
+ * enabled, except for GMSL3 builds.
  *
- * @return 1 if deskew is enabled (NVIDIA); -1 if not configured for this platform.
+ * @return 1 if enabled, 0 if disabled, -1 if not configured.
  */
-int Platform::getDeskewEnabled() const {
-#ifdef NVIDIA
-    return 1; // Enable deskew for NVIDIA Jetson
-#else
-    return -1; // Not configured for other platforms
-#endif
-}
+int Platform::getDeskewEnabled() const { return PLATFORM_DESKEW_ENABLED; }
 
 /**
  * @brief Configures the media pipeline for video device and sensor.

@@ -180,6 +180,10 @@ Each platform defines the following in `platform.cmake`:
 | `PLATFORM_RESET_GPIO_PIN` | 0 | 34 (physical pin) | 0 |
 | `PLATFORM_RESET_PULSE_US` | 100000 (100ms) | 100000 (100ms) | 1000000 (1s) |
 | `PLATFORM_RESET_DELAY_US` | 2000000 (2s) | 2000000 (2s) | 7000000 (7s) |
+| `PLATFORM_MIPI_OUTPUT_SPEED` | 1 (2.5 Gbps) | -1 (chip default) | -1 (chip default) |
+| `PLATFORM_DESKEW_ENABLED` | 1 | -1 (chip default) | -1 (chip default) |
+
+With `-DWITH_GMSL=ON` (NVIDIA only, ToF camera behind a MAX96723A/MAX96726A GMSL3 link), NVIDIA uses `PLATFORM_RESET_GPIO` "PP.01" (`TOFISP_RST_L`; `PAC.00` is the GMSL power enable there), `PLATFORM_MIPI_OUTPUT_SPEED` 3 (1.5 Gbps) and `PLATFORM_DESKEW_ENABLED` 0.
 
 These variables are substituted into `platform_config.h.in` during CMake configuration, generating `build/libaditof/sdk/platform_config.h`.
 

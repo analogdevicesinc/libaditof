@@ -35,6 +35,7 @@ option(NXP "Set to ON when building on NXP" OFF)
 option(NVIDIA "Set to ON when building on NVIDIA" OFF)
 option(RPI "Set to ON when building on Raspberry Pi" OFF)
 option(WSL2 "Set to ON when building on Windows Subsystem for Linux 2" OFF)
+option(WITH_GMSL "Camera connected over GMSL3 SerDes (NVIDIA only)?" OFF)
 option(WITH_PROTOBUF_DEPENDENCY "Build with PROTOBUF dependency?" OFF)
 option(USE_DEPTH_COMPUTE_OPENSOURCE "Use an open source implementation?" OFF)
 

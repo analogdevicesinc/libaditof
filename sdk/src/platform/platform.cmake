@@ -1,7 +1,11 @@
 # Platform configuration for ADCAM SDK
 # Sets platform-specific variables for generating platform_config.h
 
-message(STATUS "Platform configuration: NVIDIA=${NVIDIA}, RPI=${RPI}, NXP=${NXP}, WSL2=${WSL2}")
+message(STATUS "Platform configuration: NVIDIA=${NVIDIA}, RPI=${RPI}, NXP=${NXP}, WSL2=${WSL2}, WITH_GMSL=${WITH_GMSL}")
+
+# ADSD3500 transport defaults; -1 means "not configured, leave the chip default"
+set(PLATFORM_MIPI_OUTPUT_SPEED -1)
+set(PLATFORM_DESKEW_ENABLED -1)
 
 if(NVIDIA)
     set(PLATFORM_NAME "NVIDIA Jetson Orin Nano")
@@ -12,7 +16,20 @@ if(NVIDIA)
     set(PLATFORM_RESET_GPIO_PIN 0)  # Not used for NVIDIA (uses named GPIO)
     set(PLATFORM_RESET_PULSE_US 100000)   # 100ms low pulse
     set(PLATFORM_RESET_DELAY_US 2000000) # 2s default delay
-    message(STATUS "Configured for NVIDIA Jetson platform")
+    set(PLATFORM_MIPI_OUTPUT_SPEED 1)    # 2.5 Gbps
+    set(PLATFORM_DESKEW_ENABLED 1)
+    if(WITH_GMSL)
+        # Camera behind a MAX96723A/MAX96726A GMSL3 link: PAC.00 is the GMSL
+        # power enable there, the ADSD3500 reset is TOFISP_RST_L (PP.01), and
+        # the deserializer is configured for 1.5 Gbps/lane without deskew.
+        set(PLATFORM_NAME "NVIDIA Jetson Orin Nano (GMSL3)")
+        set(PLATFORM_RESET_GPIO "PP.01")
+        set(PLATFORM_MIPI_OUTPUT_SPEED 3) # 1.5 Gbps
+        set(PLATFORM_DESKEW_ENABLED 0)
+        message(STATUS "Configured for NVIDIA Jetson platform (GMSL3)")
+    else()
+        message(STATUS "Configured for NVIDIA Jetson platform")
+    endif()
     
 elseif(RPI)
     set(PLATFORM_NAME "Raspberry Pi 5")
@@ -49,6 +66,10 @@ elseif(WSL2)
     
 else()
     message(WARNING  "No platform defined - assuming host.")
+endif()
+
+if(WITH_GMSL AND NOT NVIDIA)
+    message(WARNING "WITH_GMSL is only supported on NVIDIA Jetson; ignored.")
 endif()
 
 # Generate platform_config.h from template
