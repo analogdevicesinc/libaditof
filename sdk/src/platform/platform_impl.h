@@ -56,7 +56,8 @@ class Platform {
 
     /**
      * @brief Get platform-specific MIPI output speed configuration
-     * @return MIPI speed value (0=1.5Gbps, 1=2.5Gbps, -1=not configured)
+     * @return ADSD3500 MIPI speed code (e.g. 1=2.5Gbps, 3=1.5Gbps),
+     *         -1=not configured
      */
     int getMipiOutputSpeed() const;
 
@@ -65,6 +66,18 @@ class Platform {
      * @return 1 if deskew should be enabled, 0 if disabled, -1 if not configured
      */
     int getDeskewEnabled() const;
+
+    /**
+     * @brief Get the RGB FSYNC output high time the ADSD3500 should drive
+     * @return High time in microseconds, -1 if the SDK leaves FSYNC alone
+     */
+    int getRgbFsyncHighTimeUs() const;
+
+    /**
+     * @brief Whether the module carries an RGBD calibration (0x30) to read
+     * @return false where the read is known to fail (GMSL3 module)
+     */
+    bool hasChipRgbdCalibration() const;
 
     /**
      * @brief Configure media pipeline for frame capture (platform-specific)

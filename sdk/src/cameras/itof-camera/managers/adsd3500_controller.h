@@ -254,6 +254,13 @@ class Adsd3500Controller {
      */
     Status setEnableDeskewAtStreamOn(uint16_t value);
 
+    /**
+     * @brief Enables the ADSD3500 RGB FSYNC output (FW 8.3.0+).
+     * @param[in] highTimeUs FSYNC high time in microseconds
+     * @return Status::OK on success
+     */
+    Status setRgbFsyncOutput(uint16_t highTimeUs);
+
     // ========== VCSEL Timing ==========
     /**
      * @brief Sets VCSEL (laser) delay in nanoseconds.

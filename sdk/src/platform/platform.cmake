@@ -6,6 +6,10 @@ message(STATUS "Platform configuration: NVIDIA=${NVIDIA}, RPI=${RPI}, NXP=${NXP}
 # ADSD3500 transport defaults; -1 means "not configured, leave the chip default"
 set(PLATFORM_MIPI_OUTPUT_SPEED -1)
 set(PLATFORM_DESKEW_ENABLED -1)
+# RGB FSYNC output from the ADSD3500 (high time in us); -1 = SDK leaves it off
+set(PLATFORM_RGB_FSYNC_HIGH_TIME_US -1)
+# Whether the module carries an RGBD calibration (0x30) the SDK should read
+set(PLATFORM_READ_RGBD_CALIBRATION 1)
 
 if(NVIDIA)
     set(PLATFORM_NAME "NVIDIA Jetson Orin Nano")
@@ -22,10 +26,14 @@ if(NVIDIA)
         # Camera behind a MAX96723A/MAX96726A GMSL3 link: PAC.00 is the GMSL
         # power enable there, the ADSD3500 reset is TOFISP_RST_L (PP.01), and
         # the deserializer is configured for 1.5 Gbps/lane without deskew.
+        # The RGB ISP runs slave firmware triggered by the ADSD3500 FSYNC
+        # (FW 8.3.0+, 4 ms high time), and the module has no RGBD calibration.
         set(PLATFORM_NAME "NVIDIA Jetson Orin Nano (GMSL3)")
         set(PLATFORM_RESET_GPIO "PP.01")
         set(PLATFORM_MIPI_OUTPUT_SPEED 3) # 1.5 Gbps
         set(PLATFORM_DESKEW_ENABLED 0)
+        set(PLATFORM_RGB_FSYNC_HIGH_TIME_US 4000)
+        set(PLATFORM_READ_RGBD_CALIBRATION 0)
         message(STATUS "Configured for NVIDIA Jetson platform (GMSL3)")
     else()
         message(STATUS "Configured for NVIDIA Jetson platform")

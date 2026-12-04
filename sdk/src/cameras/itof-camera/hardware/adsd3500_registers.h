@@ -137,6 +137,15 @@
 /** Enable deskew at stream on */
 #define ADSD3500_REG_ENABLE_DESKEW 0x00AB
 
+// RGB FSYNC output (FW 8.3.0+), written in this order. Values come from the
+// GMSL3 bring-up set-fsync.txt; only the high time meaning is confirmed.
+/** RGB FSYNC output control (0x0101 = on) */
+#define ADSD3500_REG_RGB_FSYNC_CTRL 0x00B6
+/** RGB FSYNC output high time in us */
+#define ADSD3500_REG_RGB_FSYNC_HIGH_TIME 0x009A
+/** RGB FSYNC output configuration (0x0003 per bring-up) */
+#define ADSD3500_REG_RGB_FSYNC_CONFIG 0x008E
+
 // ============================================================================
 // VCSEL and Timing Control
 // ============================================================================

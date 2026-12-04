@@ -408,9 +408,13 @@ aditof::Status CameraItof::start() {
     using namespace aditof;
 
     // Read before STREAMON: the chip read drops frames once streaming, and
-    // recordings carry the calibration.
+    // recordings carry the calibration. Skipped where the module has none
+    // (GMSL3): the failed read leaves the chip in burst mode.
     m_rgbdFusion->reset();
-    if (m_rgbEnabled || m_isOffline) {
+    const bool readChipCalibration =
+        m_rgbEnabled &&
+        aditof::platform::Platform::getInstance().hasChipRgbdCalibration();
+    if (readChipCalibration || m_isOffline) {
         uint8_t calibration[RecordingManager::RGBD_CALIBRATION_SIZE] = {};
         if (readRGBDCalibrationFromChip(calibration) == Status::OK) {
             m_rgbdFusion->loadCalibration(calibration, sizeof(calibration));
