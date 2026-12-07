@@ -520,8 +520,6 @@ Status CameraInitializationManager::applyHardwareConfiguration() {
             LOG(ERROR) << "Failed to enable the RGB FSYNC output";
             return status;
         }
-        LOG(INFO) << "RGB FSYNC output enabled, high time " << fsyncHighTimeUs
-                  << " us";
     }
 #endif
 

@@ -239,8 +239,6 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
     aditof::Status getLatestRGBFrame(aditof::RGBFrame &frame,
                                      std::chrono::milliseconds timeout,
                                      size_t *pendingBefore = nullptr);
-    // Processed depth frames waiting to be fetched.
-    size_t getReadyDepthFrames() const { return m_process_done_Q.size(); }
 #endif
 
     static int getTimeoutDelay() { return TIME_OUT_DELAY; }

@@ -1640,7 +1640,6 @@ bool CameraItof::pairRgbFrame(aditof::Frame *frame, BufferProcessor &bufProc,
     const int64_t periodMs = m_cameraFps > 0 ? 1000 / m_cameraFps : 100;
     const auto rgbTimeout =
         std::chrono::milliseconds(std::max<int64_t>(periodMs, 100) * 11 / 10);
-    const size_t depthAhead = bufProc.getReadyDepthFrames();
     const auto waitStart = std::chrono::steady_clock::now();
     const auto deadline = waitStart + rgbTimeout;
     aditof::Metadata depthMeta;
@@ -1684,9 +1683,7 @@ bool CameraItof::pairRgbFrame(aditof::Frame *frame, BufferProcessor &bufProc,
         if (diff < 0) {
             // A fused frame stands for two depth frames; the RGB frame just
             // before it belongs to the other half.
-            if (m_fusionActive && diff == -1) {
-                ++sync.fusionPartner;
-            } else {
+            if (!(m_fusionActive && diff == -1)) {
                 ++skippedNow; // its depth frame was lost
             }
             continue;
@@ -1701,7 +1698,6 @@ bool CameraItof::pairRgbFrame(aditof::Frame *frame, BufferProcessor &bufProc,
         break;
     }
     if (skippedNow) {
-        sync.skipped += skippedNow;
         LOG(WARNING) << "RGB pairing: skipped " << skippedNow
                      << " RGB frame(s) whose depth frame was lost before "
                         "depth frame "
@@ -1724,33 +1720,13 @@ bool CameraItof::pairRgbFrame(aditof::Frame *frame, BufferProcessor &bufProc,
     const double waitMs =
         std::chrono::duration<double, std::milli>(waitEnd - waitStart).count();
 
-    ++sync.depthFrames;
-    sync.waitSumMs += waitMs;
-    sync.waitMaxMs = std::max(sync.waitMaxMs, waitMs);
-    sync.depthAheadSum += depthAhead;
-    sync.depthAheadMax = std::max(sync.depthAheadMax, depthAhead);
-
     // The RGB frame ends a few ms after its depth frame and still has to be
-    // converted, so a wait is normal; only the summary below reports it.
+    // converted, so a wait is normal; only a timeout is reported.
     if (!gotRgb) {
-        ++sync.dropped;
         LOG(WARNING) << "No RGB frame for depth frame "
                      << (haveDepthNumber ? depthMeta.frameNumber : 0)
                      << " (waited " << waitMs << " ms, limit "
                      << rgbTimeout.count() << " ms); depth frame dropped";
-    }
-    if (waitEnd - sync.lastSummary > std::chrono::seconds(10)) {
-        if (sync.lastSummary.time_since_epoch().count() != 0) {
-            LOG(INFO) << "RGB sync: " << sync.depthFrames
-                      << " depth frames, RGB wait after depth avg "
-                      << sync.waitSumMs / sync.depthFrames << " ms max "
-                      << sync.waitMaxMs << " ms, dropped " << sync.dropped
-                      << ", skipped " << sync.skipped << ", fusion partner "
-                      << sync.fusionPartner << ", depth queued ahead avg "
-                      << double(sync.depthAheadSum) / sync.depthFrames
-                      << " max " << sync.depthAheadMax;
-        }
-        sync.lastSummary = waitEnd;
     }
     return gotRgb;
 }
