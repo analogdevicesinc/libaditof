@@ -255,8 +255,9 @@ class Adsd3500Controller {
     Status setEnableDeskewAtStreamOn(uint16_t value);
 
     /**
-     * @brief Enables the ADSD3500 RGB FSYNC output (FW 8.3.0+).
-     * @param[in] highTimeUs FSYNC high time in microseconds
+     * @brief Enables the ADSD3500 RGB FSYNC output on GPIO10, triggered on
+     *        subframe 3 (FW 8.3.0+).
+     * @param[in] highTimeUs GPIO10 high time in microseconds
      * @return Status::OK on success
      */
     Status setRgbFsyncOutput(uint16_t highTimeUs);
