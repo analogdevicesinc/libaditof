@@ -8,8 +8,6 @@
 
 #ifdef HAS_RGB_CAMERA
 
-#include "rgb_camera_contract.h"
-
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
@@ -264,7 +262,6 @@ bool RGBV4L2FrameGrabberBackend::start() {
     m_flickerGain = 1.0;
     m_levelAvg = 0;
     m_haveSequence = false;
-    m_standInCounter.reset();
     m_frameCount = 0;
     m_missedFrames = 0;
 
@@ -409,8 +406,6 @@ bool RGBV4L2FrameGrabberBackend::getFrame(RGBFrame &frame, uint32_t timeoutMs) {
     convertToBgr(m_rawCopy.data(), frame);
     frame.sequence = sequence;
     frame.monotonicUs = monotonicUs;
-    // This sensor sends no embedded data; count frames for pairing instead.
-    m_standInCounter.stamp(frame);
 
     ++m_frameCount;
     return true;

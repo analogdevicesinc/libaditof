@@ -10,7 +10,6 @@
 #ifdef HAS_RGB_CAMERA
 
 #include "aditof/ar0234_sensor.h"
-#include "rgb_camera_contract.h"
 #include <atomic>
 #include <cstdint>
 #include <string>
@@ -30,9 +29,7 @@ namespace aditof {
  *
  * The camera is triggered by the depth stream, so start() only arms it; no
  * frame arrives until depth streaming starts. The GW5200 embedded data is
- * copied into RGBFrame::embeddedData from the location given in the config;
- * with RGBEmbeddedDataLocation::NONE the frame metadata carries a stand-in
- * frame count instead, so frame-number pairing still works.
+ * copied into RGBFrame::embeddedData from the location given in the config.
  */
 class RGBV4L2YuvBackend : public RGBBackend_Internal {
   public:
@@ -78,7 +75,6 @@ class RGBV4L2YuvBackend : public RGBBackend_Internal {
     std::atomic<uint64_t> m_badFrames{0};
     bool m_haveSequence = false;
     uint32_t m_lastSequence = 0;
-    StandInFrameCounter m_standInCounter;
 };
 
 } // namespace aditof
