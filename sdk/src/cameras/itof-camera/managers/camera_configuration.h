@@ -159,11 +159,6 @@ class CameraConfiguration {
     DepthAlgorithm getActiveAlgorithm() const { return m_activeAlgorithm; }
 
     /**
-     * @brief Clears all stored depth parameters.
-     */
-    void clearDepthParams();
-
-    /**
      * @brief Caches current depth parameters for later reset.
      */
     void cacheDepthParams();

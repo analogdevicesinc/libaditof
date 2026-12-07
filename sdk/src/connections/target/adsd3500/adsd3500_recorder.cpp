@@ -29,8 +29,7 @@
 namespace aditof {
 
 Adsd3500Recorder::Adsd3500Recorder(BufferProcessorInterface *bufferProcessor)
-    : m_bufferProcessor(bufferProcessor), m_isRecordingActive(false),
-      m_isPlaybackActive(false) {}
+    : m_bufferProcessor(bufferProcessor), m_isRecordingActive(false) {}
 
 Adsd3500Recorder::~Adsd3500Recorder() = default;
 
@@ -83,33 +82,5 @@ Status Adsd3500Recorder::stopRecording() {
 
     return status;
 }
-
-Status Adsd3500Recorder::setPlaybackFile(const std::string &filePath) {
-    // Playback not supported on target sensors
-    LOG(WARNING) << "Playback not supported on target sensor";
-    return Status::UNAVAILABLE;
-}
-
-Status Adsd3500Recorder::stopPlayback() {
-    // Playback not supported on target sensors
-    LOG(WARNING) << "Playback not supported on target sensor";
-    return Status::UNAVAILABLE;
-}
-
-Status Adsd3500Recorder::getHeader(uint8_t *buffer, uint32_t bufferSize) {
-    // Playback not supported on target sensors
-    LOG(WARNING) << "Playback not supported on target sensor";
-    return Status::UNAVAILABLE;
-}
-
-Status Adsd3500Recorder::getFrameCount(uint32_t &frameCount) {
-    // Not implemented for target sensor
-    frameCount = 0;
-    return Status::UNAVAILABLE;
-}
-
-bool Adsd3500Recorder::isRecording() const { return m_isRecordingActive; }
-
-bool Adsd3500Recorder::isPlayback() const { return m_isPlaybackActive; }
 
 } // namespace aditof

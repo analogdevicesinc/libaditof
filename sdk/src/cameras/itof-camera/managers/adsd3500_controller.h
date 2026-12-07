@@ -392,13 +392,6 @@ class Adsd3500Controller {
     Status disableCCBM(bool disable);
 
     /**
-     * @brief Checks if CCBM is supported by hardware.
-     * @param[out] supported True if CCBM supported
-     * @return Status::OK on success
-     */
-    Status isCCBMsupported(bool &supported);
-
-    /**
      * @brief Enables Dynamic Mode Switching (DMS).
      * @param[in] en True to enable DMS
      * @return Status::OK on success

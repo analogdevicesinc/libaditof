@@ -46,10 +46,6 @@
 #include "aditof/ar0234_sensor.h" // For RGBSensor and RGBFrame
 #endif
 
-#define OUTPUT_DEVICE "/dev/video1"
-#define CHIP_ID_SINGLE 0x5931
-#define DEFAULT_MODE 0
-
 struct buffer {
     void *start;
     size_t length;
@@ -198,29 +194,6 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
         uint8_t repeatAlternate) override;
     aditof::Status clearAlternateModeConfiguration() override;
     uint8_t getLastDeliveredModeNumber() const override;
-
-    /**
-     * @brief Concatenates a Short-Range and a Long-Range raw frame into a
-     * single input buffer for SR/LR mode fusion, per the given IsSRFrameFirst
-     * ordering. Each frame's byte size is width*height*bytesPerPixel, where
-     * bytesPerPixel is derived from bitsInDepth+bitsInAB+bitsInConf.
-     *
-     * @param srData Raw SR frame bytes (srWidth x srHeight)
-     * @param lrData Raw LR frame bytes (lrWidth x lrHeight)
-     * @param bitsInDepth Depth bit depth (shared by SR and LR)
-     * @param bitsInAB AB bit depth (shared by SR and LR)
-     * @param bitsInConf Confidence bit depth (shared by SR and LR)
-     * @param isSRFrameFirst True to place the SR frame first in the buffer
-     * @param pInputBuffer Receives the concatenated SR+LR buffer
-     * @return Status::OK on success, Status::INVALID_ARGUMENT on bad input
-     */
-    static aditof::Status
-    buildSRLRFusedBuffer(const uint8_t *srData, uint32_t srWidth,
-                        uint32_t srHeight, const uint8_t *lrData,
-                        uint32_t lrWidth, uint32_t lrHeight,
-                        uint8_t bitsInDepth, uint8_t bitsInAB,
-                        uint8_t bitsInConf, bool isSRFrameFirst,
-                        std::vector<uint8_t> &pInputBuffer);
 
 #ifdef HAS_RGB_CAMERA
     // RGB sensor management

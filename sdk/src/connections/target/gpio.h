@@ -66,7 +66,6 @@ class Gpio {
     int openForRead();
     int openForWrite();
     int close();
-    int writeValue(int value);
     int readValue(int &value);
 
   private:

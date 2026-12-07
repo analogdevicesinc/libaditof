@@ -66,12 +66,6 @@
 #define EXTRA_BUFFERS_COUNT                                                    \
     3 // how many extra buffers are sent to the driver in addition to the total_captures of a mode
 
-#define CLEAR(x) memset(&(x), 0, sizeof(x))
-
-#define CTRL_PACKET_SIZE 65537
-#define CTRL_SET_FRAME_RATE (0x9a200b)
-#define V4L2_CID_AD_DEV_CHIP_CONFIG                                            \
-    (aditof::platform::Platform::getInstance().getV4L2ChipConfigControlId())
 #define CTRL_SET_MODE                                                          \
     (aditof::platform::Platform::getInstance().getV4L2ModeControlId())
 #define CTRL_AB_AVG                                                            \
@@ -84,31 +78,6 @@
     (aditof::platform::Platform::getInstance().getV4L2AbBitsControlId())
 #define CTRL_CONFIDENCE_BITS                                                   \
     (aditof::platform::Platform::getInstance().getV4L2ConfidenceBitsControlId())
-
-#define ADSD3500_CTRL_PACKET_SIZE 4099
-
-// ADSD3500 Burst Protocol Packet Structure Offsets
-// Burst command packet: [Header(3B)][Marker(1B)][Cmd(3B)][Pad(4B)][Checksum(4B)][Payload...]
-#define ADSD3500_BURST_CMD_HEADER_SIZE                                         \
-    15 // Size of command header before payload data
-// Burst response packet: [Header(3B)][Payload...]
-#define ADSD3500_BURST_RESPONSE_HEADER_SIZE                                    \
-    3 // Size of response header before payload data
-
-#define NR_OF_MODES_FROM_CCB 10
-#define SIZE_OF_MODES_FROM_CCB 256
-
-// Timing delays in microseconds
-#define ADSD3500_STATUS_READ_DELAY_US                                          \
-    2000 // 2ms - delay before reading status after interrupt
-#define ADSD3500_BURST_CMD_SHORT_DELAY_US                                      \
-    1000 // 1ms - delay after burst command 0x13
-#define ADSD3500_BURST_CMD_LONG_DELAY_US                                       \
-    5000 // 5ms - delay after burst command 0x19
-#define ADSD3500_PAYLOAD_READ_DELAY_US                                         \
-    30000 // 30ms - delay before reading payload
-#define ADSD3500_PAYLOAD_WRITE_DELAY_US                                        \
-    100000 // 100ms - delay after writing payload
 
 struct CalibrationData {
     std::string mode;

@@ -60,50 +60,9 @@ class Adsd3500Recorder {
      */
     Status stopRecording();
 
-    /**
-     * @brief Set file for playback mode.
-     * @param[in] filePath Path to recording file for playback
-     * @return Status::OK on success, error code otherwise
-     */
-    Status setPlaybackFile(const std::string &filePath);
-
-    /**
-     * @brief Stop playback and close file.
-     * @return Status::OK on success, error code otherwise
-     */
-    Status stopPlayback();
-
-    /**
-     * @brief Get recording header information.
-     * @param[out] buffer Buffer to receive header data
-     * @param[in] bufferSize Size of buffer in bytes
-     * @return Status::OK on success, error code otherwise
-     */
-    Status getHeader(uint8_t *buffer, uint32_t bufferSize);
-
-    /**
-     * @brief Get total frame count in recording.
-     * @param[out] frameCount Total number of frames recorded
-     * @return Status::OK on success, error code otherwise
-     */
-    Status getFrameCount(uint32_t &frameCount);
-
-    /**
-     * @brief Check if currently recording.
-     * @return true if recording active, false otherwise
-     */
-    bool isRecording() const;
-
-    /**
-     * @brief Check if currently in playback mode.
-     * @return true if playback active, false otherwise
-     */
-    bool isPlayback() const;
-
   private:
     BufferProcessorInterface *m_bufferProcessor;
     bool m_isRecordingActive;
-    bool m_isPlaybackActive;
 };
 
 } // namespace aditof

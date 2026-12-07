@@ -30,11 +30,7 @@
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#ifdef USE_GLOG
-#include <glog/logging.h>
-#else
 #include <aditof/log.h>
-#endif
 #include <cstdlib>
 #include <stdio.h>
 #include <stdlib.h>
@@ -269,12 +265,6 @@ Status TargetSensorEnumerator::searchRGBSensors() {
 
     LOG(INFO) << "No RGB sensor detected after scanning all video devices";
 
-    return Status::OK;
-}
-
-Status TargetSensorEnumerator::getRGBSensors(
-    std::vector<RGBSensorInfo> &rgbSensors) const {
-    rgbSensors = m_rgbSensorsInfo;
     return Status::OK;
 }
 #endif

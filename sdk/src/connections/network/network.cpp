@@ -73,8 +73,6 @@ bool Network::Server_Connected[MAX_CAMERA_NUM];
 bool Network::Thread_Detached[MAX_CAMERA_NUM];
 bool Network::InterruptDetected[MAX_CAMERA_NUM];
 
-void *Network::rawPayloads[MAX_CAMERA_NUM];
-void *Network::rawPayloadsSize[MAX_CAMERA_NUM];
 std::vector<std::string> m_connectionList;
 
 /*
@@ -306,17 +304,6 @@ int Network::SendCommand(void *rawPayload, uint32_t *rawPayloadSize) {
             return status;
         } else {
             status = -1; // Timeout occurred
-            break;
-#ifdef NW_DEBUG
-            std::cout << "Send Timeout error" << std::endl;
-#endif
-            if (rawPayload) {
-                rawPayloads[m_connectionId] = rawPayload;
-            }
-            if (rawPayloadSize) {
-                rawPayloadsSize[m_connectionId] = rawPayloadSize;
-            }
-            status = 0;
             break;
         }
     }
@@ -559,10 +546,6 @@ int Network::callback_function(std::unique_ptr<zmq::socket_t> &stx,
         }
         break;
     default:
-#ifdef NW_DEBUG
-        LOG(INFO) << "Event: " << event.event
-                  << " on with connection ID: " << connectionId;
-#endif
         break;
     }
     return 0;

@@ -589,11 +589,6 @@ void CameraConfiguration::setAlgorithmParamsForMode(
     m_algorithm_params_map[algorithm][mode] = params;
 }
 
-void CameraConfiguration::clearDepthParams() {
-    m_depth_params_map.clear();
-    m_algorithm_params_map.clear();
-}
-
 void CameraConfiguration::cacheDepthParams() {
     m_depth_params_map_cache = m_depth_params_map;
     m_algorithm_params_map_cache = m_algorithm_params_map;

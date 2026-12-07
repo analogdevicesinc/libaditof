@@ -37,54 +37,6 @@ using namespace std;
 using namespace aditof;
 
 /**
- * @brief Parses an INI configuration file and extracts key-value pairs.
- *
- * Reads the specified INI file and parses it line by line, extracting key-value
- * pairs in the format "key=value". Each line is expected to contain one key-value
- * pair separated by an equals sign. Lines with unexpected format or missing values
- * are logged as warnings and skipped. The resulting map is cleared before parsing.
- *
- * @param iniFileName The path to the INI file to parse.
- * @param iniKeyValPairs Output map where parsed key-value pairs will be stored.
- *                       The map is cleared at the beginning of the function.
- * @return Status::OK on success, Status::UNREACHABLE if the file cannot be opened.
- *
- * @note Lines without an equals sign or with empty values are skipped with warnings.
- */
-Status UtilsIni::getKeyValuePairsFromIni(const string &iniFileName,
-                                         map<string, string> &iniKeyValPairs) {
-
-    ifstream iniStream(iniFileName);
-    if (!iniStream.is_open()) {
-        LOG(ERROR) << "Failed to open: " << iniFileName;
-        return Status::UNREACHABLE;
-    }
-
-    iniKeyValPairs.clear();
-
-    string line;
-    while (getline(iniStream, line)) {
-        size_t equalPos = line.find('=');
-        if (equalPos == string::npos) {
-            LOG(WARNING) << "Unexpected format on this line:\n"
-                         << line << "\nExpecting 'key=value' format";
-            continue;
-        }
-        string key = line.substr(0, equalPos);
-        string value = line.substr(equalPos + 1);
-        if (!value.empty()) {
-            iniKeyValPairs.emplace(key, value);
-        } else {
-            LOG(WARNING) << "No value found for parameter: " << key;
-        }
-    }
-
-    iniStream.close();
-
-    return Status::OK;
-}
-
-/**
  * @brief Parses an INI-formatted string and extracts key-value pairs.
  *
  * Processes the provided string as if it were INI file content, parsing it

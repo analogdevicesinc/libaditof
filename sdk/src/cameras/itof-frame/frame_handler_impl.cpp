@@ -43,8 +43,8 @@ using namespace aditof;
 FrameHandlerImpl::FrameHandlerImpl()
     : m_concatFrames(true), m_enableMultithreading(false),
       m_customFormat(false), m_bitsInDepth(0), m_bitsInAB(0), m_bitsInConf(0),
-      m_frameWidth(0), m_frameHeight(0), m_frameIndex(0), m_fileCreated(false),
-      m_endOfFile(false), m_pos(0), m_threadRunning(false) {}
+      m_frameWidth(0), m_frameHeight(0), m_frameIndex(0), m_endOfFile(false),
+      m_pos(0), m_threadRunning(false) {}
 
 /**
  * @brief Destructor for FrameHandlerImpl.
@@ -72,7 +72,6 @@ FrameHandlerImpl::~FrameHandlerImpl() {
 Status FrameHandlerImpl::setOutputFilePath(const std::string &filePath) {
     Status status = Status::OK;
     m_dir = filePath;
-    m_fileCreated = false;
     return status;
 }
 
@@ -283,134 +282,6 @@ Status FrameHandlerImpl::storeFramesToSingleFile(bool enable) {
  */
 Status FrameHandlerImpl::setFrameContent(const std::string &frameContent) {
     return Status::UNAVAILABLE;
-}
-
-/**
- * @brief Creates a new output binary file for frame storage.
- *
- * Opens a file stream for writing frame data. If no filename is provided,
- * generates a timestamped filename automatically (format: frame_YYYY_MM_DD_HH_MM_SS_N.bin).
- * Updates internal filename tracking for subsequent append operations.
- *
- * @param[in] fileName Desired output filename. If empty, auto-generates with timestamp.
- *
- * @return aditof::Status::OK if file created successfully;
- *         aditof::Status::GENERIC_ERROR if file creation fails.
- *
- * @note Sets m_fileCreated flag to true on success for concatenation tracking.
- * @note Increments internal frame counter for auto-generated filenames.
- */
-Status FrameHandlerImpl::createFile(const std::string &fileName) {
-    if (fileName.empty()) {
-        char time_buffer[128];
-        time_t rawtime;
-        time(&rawtime);
-        struct tm timeinfo;
-#ifdef _WIN32
-        localtime_s(&timeinfo, &rawtime);
-#else
-        localtime_r(&rawtime, &timeinfo);
-#endif
-        strftime(time_buffer, sizeof(time_buffer), "%Y_%m_%d_%H_%M_%S",
-                 &timeinfo);
-        m_outputFileName = "frame" + std::string(time_buffer) + "_" +
-                           std::to_string(m_frameCount) + ".bin";
-        m_frameCount++;
-    } else {
-        m_outputFileName = fileName;
-    }
-
-    m_file = std::fstream(getOutputFileFullPath(m_outputFileName),
-                          std::ios::app | std::ios::out | std::ios::binary);
-
-    if (!m_file) {
-        LOG(ERROR) << "Failed to create output file!";
-        return Status::GENERIC_ERROR;
-    }
-    m_fileCreated = true;
-
-    return Status::OK;
-}
-
-/**
- * @brief Constructs the full file path from directory and filename.
- *
- * Combines the configured output directory (m_dir) with the provided filename
- * using the platform-specific path separator (backslash on Windows, forward
- * slash on Unix-like systems).
- *
- * @param[in] fileName Filename to append to the output directory path.
- *
- * @return Full file path string. If directory is empty, returns filename alone.
- *
- * @note Path separator is OS-specific (backslash on Windows, forward slash on Unix).
- */
-std::string
-FrameHandlerImpl::getOutputFileFullPath(const std::string &fileName) {
-    std::string fullPath;
-#ifdef _WIN32
-    const std::string pathSeparator = "\\";
-#else
-    const std::string pathSeparator = "//";
-#endif
-
-    if (m_dir.empty()) {
-        fullPath = fileName;
-    } else {
-        fullPath = m_dir + pathSeparator + fileName;
-    }
-
-    return fullPath;
-}
-
-/**
- * @brief Saves floating-point image data as a JPEG file.
- *
- * Converts normalized float data to 8-bit grayscale and writes as JPEG with
- * quality 100. Automatically scales data range [min, max] to [0, 255].
- * Handles edge case where all pixels have identical values.
- *
- * @param[in] filename Output JPEG file path.
- * @param[in] data Pointer to float image data (width * height elements).
- * @param[in] width Image width in pixels.
- * @param[in] height Image height in pixels.
- *
- * @return aditof::Status::OK if JPEG saved successfully;
- *         aditof::Status::GENERIC_ERROR if data is null or encoding fails.
- *
- * @note Uses stbi_write_jpg() for JPEG encoding.
- */
-aditof::Status FrameHandlerImpl::SaveFloatAsJPEG(const char *filename,
-                                                 const float *data,
-                                                 uint32_t width,
-                                                 uint32_t height) {
-
-    if (data == nullptr) {
-        return aditof::Status::GENERIC_ERROR;
-    }
-
-    std::vector<uint8_t> img_8bit(width * height);
-
-    auto minmax = std::minmax_element(data, data + width * height);
-    float min_val = *minmax.first;
-    float max_val = *minmax.second;
-
-    // Avoid divide by zero
-    float range = (max_val == min_val) ? 1.0f : (max_val - min_val);
-
-    for (uint32_t i = 0; i < width * height; ++i) {
-        float norm = (data[i] - min_val) / range; // [0,1]
-        img_8bit[i] = static_cast<uint8_t>(norm * 255.0f + 0.5f);
-    }
-
-    auto result =
-        stbi_write_jpg(filename, width, height, 1, img_8bit.data(), 100);
-
-    if (!result) {
-        LOG(ERROR) << __func__ << ":  Failed to save JPEG " << filename;
-    }
-
-    return result ? aditof::Status::OK : aditof::Status::GENERIC_ERROR;
 }
 
 /**

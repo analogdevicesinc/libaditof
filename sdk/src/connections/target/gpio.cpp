@@ -145,31 +145,3 @@ int Gpio::readValue(int &value) {
 
     return ret;
 }
-
-/**
- * @brief Writes a value to the GPIO line.
- *
- * Sets the logic level of the GPIO line using ioctl GPIOHANDLE_SET_LINE_VALUES_IOCTL.
- * The GPIO must be opened for writing before calling this function.
- *
- * @param[in] value GPIO value to write (0 for low, 1 for high)
- *
- * @return 0 on success, -EBADFD if GPIO not initialized, errno on ioctl failure
- */
-int Gpio::writeValue(int value) {
-    struct gpiohandle_data data;
-    int ret;
-
-    if (m_lineHandle == -1) {
-        LOG(ERROR) << "The Gpio object is not initialized!";
-        return -EBADFD;
-    }
-
-    data.values[0] = value;
-    ret = ioctl(m_lineHandle, GPIOHANDLE_SET_LINE_VALUES_IOCTL, &data);
-    if (ret == -1) {
-        return errno;
-    }
-
-    return ret;
-}

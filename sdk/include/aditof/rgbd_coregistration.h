@@ -171,13 +171,6 @@ class SDK_API RGBDCoregistration {
     Status loadCalibrationFrom160Bytes(const uint8_t *data, std::size_t size);
 
     /**
-     * @brief Set calibration directly from a fully populated struct.
-     * @param calib Calibration data (extrinsics must be tof2rgb, t in mm).
-     * @return Status::OK always.
-     */
-    Status setCalibration(const RGBDCalibration &calib);
-
-    /**
      * @brief Colour each ToF point from the RGB image.
      *
      * Each point is moved into the RGB camera (tof2rgb), projected through

@@ -1057,51 +1057,6 @@ uint32_t BufferProcessor::readRawFrameNumber(const uint8_t *raw,
 }
 
 /**
- * @function BufferProcessor::buildSRLRFusedBuffer
- *
- * Concatenates a Short-Range and Long-Range raw frame into one input buffer
- * for SR/LR mode fusion (modeFusionEnabled / IsSRFrameFirst ini flags).
- * Each frame occupies width*height*bytesPerPixel bytes; bytesPerPixel is
- * the sum of the depth/AB/confidence bit depths, rounded up to whole bytes.
- */
-aditof::Status BufferProcessor::buildSRLRFusedBuffer(
-    const uint8_t *srData, uint32_t srWidth, uint32_t srHeight,
-    const uint8_t *lrData, uint32_t lrWidth, uint32_t lrHeight,
-    uint8_t bitsInDepth, uint8_t bitsInAB, uint8_t bitsInConf,
-    bool isSRFrameFirst, std::vector<uint8_t> &pInputBuffer) {
-
-    if (srData == nullptr || lrData == nullptr || srWidth == 0 ||
-        srHeight == 0 || lrWidth == 0 || lrHeight == 0) {
-        LOG(ERROR) << "buildSRLRFusedBuffer: invalid frame pointer/dimensions";
-        return aditof::Status::INVALID_ARGUMENT;
-    }
-
-    const uint32_t bytesPerPixel =
-        (static_cast<uint32_t>(bitsInDepth) + bitsInAB + bitsInConf + 7) / 8;
-    if (bytesPerPixel == 0) {
-        LOG(ERROR) << "buildSRLRFusedBuffer: bitsInDepth/AB/Conf sum to 0";
-        return aditof::Status::INVALID_ARGUMENT;
-    }
-
-    const size_t srFrameBytes =
-        static_cast<size_t>(srWidth) * srHeight * bytesPerPixel;
-    const size_t lrFrameBytes =
-        static_cast<size_t>(lrWidth) * lrHeight * bytesPerPixel;
-
-    pInputBuffer.resize(srFrameBytes + lrFrameBytes);
-
-    if (isSRFrameFirst) {
-        memcpy(pInputBuffer.data(), srData, srFrameBytes);
-        memcpy(pInputBuffer.data() + srFrameBytes, lrData, lrFrameBytes);
-    } else {
-        memcpy(pInputBuffer.data(), lrData, lrFrameBytes);
-        memcpy(pInputBuffer.data() + lrFrameBytes, srData, srFrameBytes);
-    }
-
-    return aditof::Status::OK;
-}
-
-/**
  * @function BufferProcessor::captureFrameThread
  *
  * Thread function that captures raw frames from a V4L2 video device.
@@ -1109,11 +1064,6 @@ aditof::Status BufferProcessor::buildSRLRFusedBuffer(
  * the captured data into a target buffer, and pushes it to a shared buffer pool.
  */
 void BufferProcessor::captureFrameThread() {
-#ifdef DBG_MEASURE_TIME
-    long long totalCaptureTime = 0;
-    int totalV4L2Captured = 0;
-#endif //DBG_MEASURE_TIME
-
     while (!stopThreadsFlag.load(std::memory_order_acquire)) {
         aditof::Status status;
         struct v4l2_buffer buf;
@@ -1133,10 +1083,6 @@ void BufferProcessor::captureFrameThread() {
                 std::chrono::milliseconds(BufferProcessor::getTimeoutDelay()));
             continue;
         }
-
-#ifdef DBG_MEASURE_TIME
-        auto captureStart = std::chrono::high_resolution_clock::now();
-#endif //DBG_MEASURE_TIME
 
         status = waitForBufferPrivate(dev);
         if (status != aditof::Status::OK) {
@@ -1196,13 +1142,6 @@ void BufferProcessor::captureFrameThread() {
             continue;
         }
 
-#ifdef DBG_MEASURE_TIME
-        auto captureEnd = std::chrono::high_resolution_clock::now();
-        std::chrono::duration<double, std::milli> captureTime =
-            captureEnd - captureStart;
-        totalCaptureTime += static_cast<long long>(captureTime.count());
-        totalV4L2Captured++;
-#endif //DBG_MEASURE_TIME
         Tofi_v4l2_buffer v4l2_frame;
         v4l2_frame.data = v4l2_frame_holder;
         v4l2_frame.size = buf_data_len;
@@ -1233,14 +1172,6 @@ void BufferProcessor::captureFrameThread() {
             LOG(ERROR) << __func__ << ": enqueueInternalBufferPrivate() Failed";
         }
     }
-#ifdef DBG_MEASURE_TIME
-    if (totalV4L2Captured > 0) {
-        double averageCaptureTime =
-            static_cast<double>(totalCaptureTime) / totalV4L2Captured;
-        LOG(INFO) << __func__
-                  << ": Average capture time: " << averageCaptureTime << " ms";
-    }
-#endif //DBG_MEASURE_TIME
 }
 
 /**

@@ -24,18 +24,10 @@
 #include <thread>
 #include <unistd.h>
 
-#ifdef PLATFORM_NEEDS_MEDIA_CONFIG
-#include "media_config.h"
-#endif
-
 // Include GPIO helper for platforms that need character device access
 #ifndef RPI
 #include "connections/target/gpio.h"
 #endif
-
-// Helper macro for stringification
-#define XSTR(x) STR(x)
-#define STR(x) #x
 
 namespace aditof {
 namespace platform {

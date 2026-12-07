@@ -67,9 +67,6 @@ class Network {
 
     int Thread_Running[MAX_CAMERA_NUM];
 
-    static void *rawPayloads[MAX_CAMERA_NUM];
-    static void *rawPayloadsSize[MAX_CAMERA_NUM];
-
     InterruptNotificationCallback m_intNotifCb;
     std::chrono::steady_clock::time_point m_latestActivityTimestamp;
 

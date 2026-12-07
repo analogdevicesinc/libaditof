@@ -15,11 +15,7 @@
 #include <chrono>
 #include <sstream>
 
-#ifdef USE_GLOG
-#include <glog/logging.h>
-#else
 #include <aditof/log.h>
-#endif
 
 namespace aditof {
 

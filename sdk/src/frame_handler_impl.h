@@ -67,8 +67,6 @@ class FrameHandlerImpl {
   private:
     aditof::Status SaveRGBAsJPEG(const char *filename, const uint8_t *data,
                                  uint32_t width, uint32_t height);
-    aditof::Status SaveFloatAsJPEG(const char *filename, const float *data,
-                                   uint32_t width, uint32_t height);
     aditof::Status SaveUint16AsJPEG(const char *filename, const uint16_t *data,
                                     uint32_t width, uint32_t height);
     aditof::Status SavePointCloudPLYBinary(const char *filename,
@@ -76,10 +74,6 @@ class FrameHandlerImpl {
                                            uint32_t height);
     aditof::Status SaveMetaAsTxt(const char *filename,
                                  const aditof::Metadata *data);
-    std::string getOutputFileFullPath(const std::string &fileName);
-
-    aditof::Status createFile(const std::string &fileName);
-    void threadWritter();
 
     bool m_concatFrames;
     bool m_enableMultithreading;
@@ -100,14 +94,11 @@ class FrameHandlerImpl {
 
     //variables used for file handling
     std::string m_dir;
-    std::string m_outputFileName;
     std::string m_fullInputFileName;
     std::string m_inputFileName;
-    bool m_fileCreated;
     bool m_endOfFile;
     std::fstream m_file;
     size_t m_pos;
-    int m_frameCount = 0;
 
     //multithread variables
     std::mutex m_mutex;

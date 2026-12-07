@@ -22,18 +22,12 @@
  * SOFTWARE.
  */
 #include "adsd3500_interrupt_manager.h"
+#include "../cameras/itof-camera/hardware/adsd3500_registers.h"
 #include "adsd3500_interrupt_notifier.h"
 #include "adsd3500_protocol_manager.h"
 #include <aditof/log.h>
 #include <chrono>
 #include <unistd.h>
-
-// ADSD3500 register addresses
-#define ADSD3500_REG_CHIP_STATUS 0x0020
-#define ADSD3500_REG_IMAGER_STATUS 0x0038
-
-// Timing constants
-#define ADSD3500_STATUS_READ_DELAY_US 2000
 
 // Maximum age of a pending skip request in milliseconds.
 // The GPIO toggle interrupt typically arrives within a few ms of the reset.

@@ -144,12 +144,6 @@ static StereoExtrinsics invertRgb2Tof(const float R_src[9],
 
 RGBDCoregistration::RGBDCoregistration() {}
 
-Status RGBDCoregistration::setCalibration(const RGBDCalibration &calib) {
-    m_calib = calib;
-    m_calibLoaded = true;
-    return Status::OK;
-}
-
 // ---------------------------------------------------------------------------
 // Load from the 160-byte (40-float) GET_RGBD_CALIBRATION_DATA (0x30) response.
 //

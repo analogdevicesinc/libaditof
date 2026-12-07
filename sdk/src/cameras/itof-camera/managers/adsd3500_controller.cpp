@@ -374,23 +374,6 @@ Status Adsd3500Controller::disableCCBM(bool disable) {
     return status;
 }
 
-Status Adsd3500Controller::isCCBMsupported(bool &supported) {
-    Status status = Status::OK;
-
-    uint16_t chipStatusReg = 0;
-    status = m_adsd3500Hardware->adsd3500_read_cmd(ADSD3500_REG_CHIP_STATUS,
-                                                   &chipStatusReg);
-    if (status != Status::OK) {
-        LOG(WARNING) << "Failed to get chip status from ADSD3500 status "
-                        "register";
-        return status;
-    }
-
-    supported = (chipStatusReg & ADSD3500_CHIP_STATUS_CCBM_SUPPORT_BIT) != 0;
-
-    return status;
-}
-
 Status Adsd3500Controller::setEnableDynamicModeSwitching(bool en) {
     uint16_t value = en ? 1 : 0;
     Status status = m_adsd3500Hardware->adsd3500_write_cmd(

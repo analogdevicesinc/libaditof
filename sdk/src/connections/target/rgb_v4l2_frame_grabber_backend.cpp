@@ -24,11 +24,7 @@
 #include <thread>
 #include <unistd.h>
 
-#ifdef USE_GLOG
-#include <glog/logging.h>
-#else
 #include <aditof/log.h>
-#endif
 
 namespace aditof {
 

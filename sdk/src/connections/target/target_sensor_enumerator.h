@@ -54,7 +54,6 @@ class TargetSensorEnumerator : public aditof::SensorEnumeratorInterface {
     };
 
     std::string getVersionOfComponent(const std::string &component) const;
-    aditof::Status getRGBSensors(std::vector<RGBSensorInfo> &rgbSensors) const;
     enum class SensorType {
         SENSOR_ADSD3500 //!< ADSD3500 sensor
     };
