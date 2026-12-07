@@ -686,11 +686,11 @@ aditof::Status OfflineDepthSensor::readFrame(uint8_t *buffer,
 }
 
 /**
- * @brief Reads the "rgb" record of a depth frame.
+ * @brief Reads the RGB record of a depth frame.
  *
  * @param[in] frameNumber Depth frame number
  * @param[out] payload [frameNumber][width][height][rgbWidth][rgbHeight]
- *                     [B, G, R width*height*3]
+ *                     [B, G, R rgbWidth*rgbHeight*3]
  *
  * @return Status::OK on success, Status::UNAVAILABLE if the recording has no
  *         image for this frame, Status::GENERIC_ERROR on I/O errors
@@ -731,7 +731,7 @@ OfflineDepthSensor::readRgbRecord(uint32_t frameNumber,
 
         const uint32_t *dims =
             reinterpret_cast<const uint32_t *>(payload.data());
-        if (static_cast<uint64_t>(dims[1]) * dims[2] * 3 + headerBytes !=
+        if (static_cast<uint64_t>(dims[3]) * dims[4] * 3 + headerBytes !=
             header[1]) {
             LOG(ERROR) << "RGB record size mismatch for frame " << frameNumber;
             return aditof::Status::GENERIC_ERROR;
@@ -744,7 +744,7 @@ OfflineDepthSensor::readRgbRecord(uint32_t frameNumber,
 }
 
 /**
- * @brief Removes depth frames that have no "rgb" record from the frame index.
+ * @brief Removes depth frames that have no RGB record from the frame index.
  *
  * Live capture drops depth frames without an RGB pair after they were
  * written, so playback skips them too.

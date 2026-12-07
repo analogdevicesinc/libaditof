@@ -66,26 +66,6 @@ class RgbdFusionManager {
                 const uint8_t *bgr, uint32_t bgrWidth, uint32_t bgrHeight,
                 uint32_t bgrStride);
 
-    /**
-     * @brief Fills "rgb" and "xyz_color" from a recorded "rgb" image.
-     *
-     * A point with a recorded colour is Valid; the status of the others is
-     * found again from the calibration.
-     * @param frame Frame holding "rgb" and/or "xyz_color"
-     * @param xyz Points of this frame, may be nullptr
-     * @param bgr Recorded "rgb" image, B, G, R per depth pixel
-     * @param numPoints Number of pixels in bgr
-     * @param rgbWidth Width of the RGB camera image it was taken from
-     * @param rgbHeight Height of the RGB camera image it was taken from
-     * @return Status::OK on success; Status::INVALID_ARGUMENT when numPoints
-     *         does not match the frame (outputs are zeroed);
-     *         Status::UNAVAILABLE without calibration or xyz (only "rgb" is
-     *         filled)
-     */
-    Status applyRecordedRgb(Frame *frame, int16_t *xyz, const uint8_t *bgr,
-                            std::size_t numPoints, uint32_t rgbWidth,
-                            uint32_t rgbHeight);
-
   private:
     struct Outputs {
         uint8_t *rgb = nullptr;

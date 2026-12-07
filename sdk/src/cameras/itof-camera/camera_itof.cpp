@@ -1772,16 +1772,13 @@ void CameraItof::recordRgb(aditof::Frame *frame,
     auto recordable =
         std::dynamic_pointer_cast<RecordableInterface>(m_depthSensor);
     Metadata meta;
-    FrameDataDetails details;
-    uint16_t *rgb = nullptr;
-    if (!recordable || frame->getMetadataStruct(meta) != Status::OK ||
-        frame->getDataDetails("rgb", details) != Status::OK ||
-        frame->getData("rgb", &rgb) != Status::OK || !rgb) {
+    if (!recordable || frame->getMetadataStruct(meta) != Status::OK) {
         return;
     }
-    recordable->writeRgbRecord(
-        meta.frameNumber, reinterpret_cast<const uint8_t *>(rgb), details.width,
-        details.height, rgbFrame.width, rgbFrame.height);
+    recordable->writeRgbRecord(meta.frameNumber, m_details.frameType.width,
+                               m_details.frameType.height, rgbFrame.data.data(),
+                               rgbFrame.width, rgbFrame.height,
+                               rgbFrame.stride);
 }
 
 void CameraItof::applyRecordedRgb(aditof::Frame *frame) {
@@ -1794,11 +1791,10 @@ void CameraItof::applyRecordedRgb(aditof::Frame *frame) {
         // [frameNumber][width][height][rgbWidth][rgbHeight][image]
         const uint32_t *fields =
             reinterpret_cast<const uint32_t *>(m_playbackRgb.data());
-        m_rgbdFusion->applyRecordedRgb(
-            frame, frameXyz(frame),
+        m_rgbdFusion->fuse(
+            frame, frameXyz(frame), &m_calibrationMgr->getXYZTable(),
             m_playbackRgb.data() + RGB_RECORD_HEADER_WORDS * sizeof(uint32_t),
-            static_cast<std::size_t>(fields[1]) * fields[2], fields[3],
-            fields[4]);
+            fields[3], fields[4], fields[3] * 3);
         return;
     }
     fillRgbOutputs(frame, nullptr);
