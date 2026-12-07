@@ -396,9 +396,9 @@ class CameraItof : public aditof::Camera {
                                   const aditof::RGBFrame *rgbFrame);
     // Points of the frame, nullptr when it has no xyz.
     static int16_t *frameXyz(aditof::Frame *frame);
-    // Adds the frame's "rgb" image to an active recording.
+    // Adds the paired RGB image to an active recording.
     void recordRgb(aditof::Frame *frame, const aditof::RGBFrame &rgbFrame);
-    // Playback: fills "rgb" and "xyz_color" from the recorded "rgb" image.
+    // Playback: fills "rgb" and "xyz_color" from the recorded RGB image.
     void applyRecordedRgb(aditof::Frame *frame);
     std::vector<uint8_t> m_playbackRgb;
     std::unique_ptr<aditof::RGBSensor> m_rgbSensor;

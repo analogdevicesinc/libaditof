@@ -449,9 +449,10 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
     aditof::Status startRecording(std::string &fileName, uint8_t *parameters,
                                   uint32_t paramSize);
     aditof::Status stopRecording();
-    aditof::Status writeRgbRecord(uint32_t frameNumber, const uint8_t *bgr,
-                                  uint32_t width, uint32_t height,
-                                  uint32_t rgbWidth, uint32_t rgbHeight);
+    aditof::Status writeRgbRecord(uint32_t frameNumber, uint32_t width,
+                                  uint32_t height, const uint8_t *rgbImage,
+                                  uint32_t rgbWidth, uint32_t rgbHeight,
+                                  uint32_t rgbStride);
 
   private:
     aditof::Status automaticStop();

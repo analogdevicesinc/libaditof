@@ -76,7 +76,7 @@ class PlaybackInterface {
     virtual aditof::Status getFrameCount(uint32_t &frameCount) = 0;
 
     /**
-     * @brief Reads the "rgb" image recorded for a depth frame
+     * @brief Reads the RGB record of a depth frame
      * @param[in] frameNumber - Depth frame number
      * @param[out] payload - Record payload (see RGB_RECORD_MARKER)
      * @return Status::UNAVAILABLE when the recording has none for this frame
@@ -87,9 +87,9 @@ class PlaybackInterface {
     }
 
     /**
-     * @brief Removes depth frames that have no "rgb" record from playback
+     * @brief Removes depth frames that have no RGB record from playback
      *
-     * Does nothing when the recording has no "rgb" records.
+     * Does nothing when the recording has no RGB records.
      * @param[in] frameNumberOffset - Byte offset of the depth frame number
      *            inside a recorded depth frame
      * @return Status

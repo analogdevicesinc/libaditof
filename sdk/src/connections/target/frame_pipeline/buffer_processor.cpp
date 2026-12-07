@@ -2387,36 +2387,41 @@ aditof::Status BufferProcessor::writeFrameLocked(uint8_t *buffer,
 }
 
 /**
- * @brief Adds the "rgb" image of one depth frame to the recording.
+ * @brief Adds the RGB image of one depth frame to the recording.
  *
  * Not counted as a frame; playback finds it by the depth frame number.
  *
  * @param[in] frameNumber Depth frame number the image belongs to
- * @param[in] bgr B, G, R per depth pixel
  * @param[in] width Depth frame width
  * @param[in] height Depth frame height
- * @param[in] rgbWidth Width of the RGB camera image
- * @param[in] rgbHeight Height of the RGB camera image
+ * @param[in] rgbImage RGB image, B, G, R per pixel
+ * @param[in] rgbWidth RGB image width
+ * @param[in] rgbHeight RGB image height
+ * @param[in] rgbStride Bytes per row of rgbImage
  *
  * @return Status::OK on success, Status::UNAVAILABLE when not recording,
- *         Status::GENERIC_ERROR on I/O error
+ *         Status::INVALID_ARGUMENT if rgbImage is null or rgbStride is
+ *         shorter than a row, Status::GENERIC_ERROR on I/O error
  */
-aditof::Status BufferProcessor::writeRgbRecord(uint32_t frameNumber,
-                                               const uint8_t *bgr,
-                                               uint32_t width, uint32_t height,
-                                               uint32_t rgbWidth,
-                                               uint32_t rgbHeight) {
+aditof::Status BufferProcessor::writeRgbRecord(
+    uint32_t frameNumber, uint32_t width, uint32_t height,
+    const uint8_t *rgbImage, uint32_t rgbWidth, uint32_t rgbHeight,
+    uint32_t rgbStride) {
     std::lock_guard<std::mutex> lock(m_recordMutex);
     if (m_state != ST_RECORD || !m_stream_file_out.is_open()) {
         return aditof::Status::UNAVAILABLE;
     }
 
-    const uint32_t imageBytes = width * height * 3;
+    const uint32_t rgbRowBytes = rgbWidth * 3;
+    if (!rgbImage || rgbStride < rgbRowBytes) {
+        return aditof::Status::INVALID_ARGUMENT;
+    }
+    const uint32_t rgbImageBytes = rgbRowBytes * rgbHeight;
     const uint32_t header[2 + aditof::RGB_RECORD_HEADER_WORDS] = {
         aditof::RGB_RECORD_MARKER,
         static_cast<uint32_t>(aditof::RGB_RECORD_HEADER_WORDS *
                               sizeof(uint32_t)) +
-            imageBytes,
+            rgbImageBytes,
         frameNumber,
         width,
         height,
@@ -2425,8 +2430,12 @@ aditof::Status BufferProcessor::writeRgbRecord(uint32_t frameNumber,
     try {
         m_stream_file_out.write(reinterpret_cast<const char *>(header),
                                 sizeof(header));
-        m_stream_file_out.write(reinterpret_cast<const char *>(bgr),
-                                imageBytes);
+        for (uint32_t row = 0; row < rgbHeight; ++row) {
+            m_stream_file_out.write(
+                reinterpret_cast<const char *>(rgbImage) +
+                    static_cast<std::size_t>(row) * rgbStride,
+                rgbRowBytes);
+        }
         return aditof::Status::OK;
     } catch (const std::ofstream::failure &e) {
         LOG(ERROR) << "File I/O exception caught: " << e.what();
