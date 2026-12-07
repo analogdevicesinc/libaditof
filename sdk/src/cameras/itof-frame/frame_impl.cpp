@@ -183,8 +183,8 @@ FrameImpl::getDataDetails(const std::string &dataType,
                           aditof::FrameDataDetails &details) const {
     auto detailsIter =
         std::find_if(m_details.dataDetails.begin(), m_details.dataDetails.end(),
-                     [&dataType](const aditof::FrameDataDetails &details) {
-                         return dataType == details.type;
+                     [&dataType](const aditof::FrameDataDetails &d) {
+                         return dataType == d.type;
                      });
     if (detailsIter == m_details.dataDetails.end()) {
         LOG(WARNING) << "Could not find any details for type: " << dataType;
@@ -263,8 +263,8 @@ FrameImpl::getFrameDetailByName(const aditof::FrameDetails &details,
                                 const std::string name) {
     auto frame_detail =
         std::find_if(details.dataDetails.begin(), details.dataDetails.end(),
-                     [&name](const aditof::FrameDataDetails frame_detail) {
-                         return frame_detail.type == name;
+                     [&name](const aditof::FrameDataDetails &d) {
+                         return d.type == name;
                      });
 
     if (frame_detail == details.dataDetails.end()) {

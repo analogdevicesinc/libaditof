@@ -389,9 +389,9 @@ aditof::Status Adsd3500Sensor::open() {
             // Limit reset attempts to prevent excessive startup delays
             const int MAX_RESET_ATTEMPTS = 3;
 
-            for (int i = 0; i < MAX_RESET_ATTEMPTS; i++) {
-                LOG(INFO) << "ADSD3500 initialization attempt " << (i + 1)
-                          << " of " << MAX_RESET_ATTEMPTS;
+            for (int attempt = 0; attempt < MAX_RESET_ATTEMPTS; attempt++) {
+                LOG(INFO) << "ADSD3500 initialization attempt "
+                          << (attempt + 1) << " of " << MAX_RESET_ATTEMPTS;
                 adsd3500_reset();
 
                 adsd3500StateStatus =
@@ -433,7 +433,7 @@ aditof::Status Adsd3500Sensor::open() {
                 if (chipIDStatus == aditof::Status::OK &&
                     dealiasStatus == aditof::Status::OK) {
                     LOG(INFO) << "ADSD3500 is ready to communicate with after "
-                              << (i + 1) << " attempt(s)";
+                              << (attempt + 1) << " attempt(s)";
                     break;
                 }
             }
@@ -565,8 +565,8 @@ aditof::Status Adsd3500Sensor::start() {
         }
         LOG(INFO) << "Starting device " << i;
 
-        for (unsigned int i = 0; i < dev->nVideoBuffers; i++) {
-            status = m_videoDriver->queueBuffer(i);
+        for (unsigned int b = 0; b < dev->nVideoBuffers; b++) {
+            status = m_videoDriver->queueBuffer(b);
             if (status != Status::OK) {
                 LOG(WARNING) << "Queue buffer error";
                 return Status::GENERIC_ERROR;
@@ -1475,8 +1475,8 @@ aditof::Status Adsd3500Sensor::adsd3500_reset() {
     aditof::Status status = aditof::Status::OK;
 
     // Register interrupt callback
-    aditof::SensorInterruptCallback cb = [this](Adsd3500Status status) {
-        m_adsd3500Status = status;
+    aditof::SensorInterruptCallback cb = [this](Adsd3500Status chipStatus) {
+        m_adsd3500Status = chipStatus;
         m_chipResetDone = true;
     };
     status = adsd3500_register_interrupt_callback(cb);
@@ -1543,8 +1543,8 @@ aditof::Status Adsd3500Sensor::adsd3500_getInterruptandReset() {
 
     m_chipResetDone = false;
     m_adsd3500Status = Adsd3500Status::OK;
-    aditof::SensorInterruptCallback cb = [this](Adsd3500Status status) {
-        m_adsd3500Status = status;
+    aditof::SensorInterruptCallback cb = [this](Adsd3500Status chipStatus) {
+        m_adsd3500Status = chipStatus;
         m_chipResetDone = true;
     };
 

@@ -71,7 +71,7 @@ Status CameraInitializationManager::initializeOfflineMode() {
 Status CameraInitializationManager::initializeOnlineMode(
     CameraDetails &cameraDetails, std::vector<uint8_t> &availableModes,
     std::vector<DepthSensorModeDetails> &availableSensorModeDetails,
-    ImagerType &imagerType,
+    ImagerType &detectedImagerType,
     std::pair<std::string, std::string> &adsd3500FwVersion,
     const std::string &configFilepath, std::string &effectiveConfigPath) {
 
@@ -126,7 +126,7 @@ Status CameraInitializationManager::initializeOnlineMode(
     }
 
     // Detect imager type (ADSD3100, ADTF3080, etc.)
-    status = detectImagerType(imagerType);
+    status = detectImagerType(detectedImagerType);
     if (status != Status::OK) {
         return status;
     }
@@ -300,18 +300,7 @@ Status CameraInitializationManager::openSensor(bool &devStarted) {
 }
 
 Status CameraInitializationManager::detectImagerType(ImagerType &detectedType) {
-    // Map of imager type enum values to string representations (numeric values from sensor)
-    // Sensor getControl("imagerType") returns std::to_string((int)SensorImagerType)
-    static const std::unordered_map<ImagerType, std::string> ControlValue = {
-        {ImagerType::ADSD3100,
-         "1"}, // Maps to SensorImagerType::IMAGER_ADSD3100
-        {ImagerType::ADSD3030,
-         "2"}, // Maps to SensorImagerType::IMAGER_ADSD3030
-        {ImagerType::ADTF3080,
-         "3"}, // Maps to SensorImagerType::IMAGER_ADTF3080
-        {ImagerType::ADTF3066,
-         "4"}}; // Maps to SensorImagerType::IMAGER_ADTF3066
-
+    // getControl("imagerType") returns the numeric SensorImagerType.
     std::string controlValue;
     Status status = m_depthSensor->getControl("imagerType", controlValue);
     if (status != Status::OK) {

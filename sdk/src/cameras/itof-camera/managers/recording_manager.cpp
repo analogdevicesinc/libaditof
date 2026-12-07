@@ -101,7 +101,7 @@ Status RecordingManager::startRecording(
     memset(m_offline_parameters.modeDetailsCache.frameContent, 0,
            sizeof(m_offline_parameters.modeDetailsCache.frameContent));
 
-    uint32_t idx = 0;
+    uint32_t contentCount = 0;
     LOG(INFO) << "[RECORDING] Enable flags: depth=" << depthEnabled
               << " ab=" << abEnabled << " conf=" << confEnabled
               << " xyz=" << xyzEnabled;
@@ -115,7 +115,7 @@ Status RecordingManager::startRecording(
                          "(handled in fDataDetails)";
             continue;
         }
-        if (idx >= m_offline_parameters.MAX_FRAME_CONTENT) {
+        if (contentCount >= m_offline_parameters.MAX_FRAME_CONTENT) {
             const uint32_t maxContent = m_offline_parameters.MAX_FRAME_CONTENT;
             LOG(ERROR) << "[RECORDING] More than " << maxContent
                        << " frame types; \"" << val << "\" not recorded";
@@ -124,14 +124,15 @@ Status RecordingManager::startRecording(
 
         LOG(INFO) << "[RECORDING] Adding to header: " << val;
         memcpy(
-            (char *)m_offline_parameters.modeDetailsCache.frameContent[idx++],
+            (char *)m_offline_parameters.modeDetailsCache
+                .frameContent[contentCount++],
             val.c_str(),
             std::min(
                 val.length(),
                 sizeof(m_offline_parameters.modeDetailsCache.frameContent[0]) -
                     1));
     }
-    LOG(INFO) << "[RECORDING] Total frame types in header: " << idx;
+    LOG(INFO) << "[RECORDING] Total frame types in header: " << contentCount;
 
     // Build frame details
     m_offline_parameters.fdatadetailsCount = 0;

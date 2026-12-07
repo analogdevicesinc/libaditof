@@ -273,9 +273,9 @@ void RGBDCoregistration::projectPoints(const int16_t *xyz, std::size_t count,
     const uint8_t outOfView = static_cast<uint8_t>(XYZColorStatus::OutOfView);
     const uint8_t inView = static_cast<uint8_t>(XYZColorStatus::Valid);
     std::size_t i = 0;
+    const float *R = m_calib.extrinsics.R;
 
 #if defined(RGBD_NEON) || defined(RGBD_SSE2)
-    const float *R = m_calib.extrinsics.R;
     const float *t = m_calib.extrinsics.t;
     const auto &K = m_calib.rgb;
     const F4 r0 = f4(R[0]), r1 = f4(R[1]), r2 = f4(R[2]);
@@ -348,7 +348,6 @@ void RGBDCoregistration::projectPoints(const int16_t *xyz, std::size_t count,
             status[i] =
                 projectPoint(p, maxU, maxV, u[i], v[i]) ? inView : outOfView;
             if (invDepth) {
-                const float *R = m_calib.extrinsics.R;
                 invDepth[i] = 1.0f / (R[6] * p[0] + R[7] * p[1] + R[8] * p[2] +
                                       m_calib.extrinsics.t[2]);
             }

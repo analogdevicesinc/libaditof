@@ -92,7 +92,7 @@ class CameraInitializationManager {
      * @param[out] cameraDetails Populated with firmware version, intrinsics, imager type
      * @param[out] availableModes List of supported mode numbers
      * @param[out] availableSensorModeDetails Detailed mode information (resolution, framerate, etc.)
-     * @param[out] imagerType Detected imager type
+     * @param[out] detectedImagerType Detected imager type
      * @param[out] adsd3500FwVersion Firmware version string (e.g., "4.0.1.0")
      * @param[out] adsd3500FwHash Firmware git hash
      * @param[in] configFilepath Optional path to JSON configuration file
@@ -108,7 +108,7 @@ class CameraInitializationManager {
     aditof::Status initializeOnlineMode(
         CameraDetails &cameraDetails, std::vector<uint8_t> &availableModes,
         std::vector<DepthSensorModeDetails> &availableSensorModeDetails,
-        ImagerType &imagerType,
+        ImagerType &detectedImagerType,
         std::pair<std::string, std::string> &adsd3500FwVersion,
         const std::string &configFilepath, std::string &effectiveConfigPath);
 

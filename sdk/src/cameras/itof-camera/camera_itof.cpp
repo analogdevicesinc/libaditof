@@ -256,8 +256,8 @@ CameraItof::CameraItof(
       m_rgbdFusion(std::make_unique<aditof::RgbdFusionManager>()),
       m_depthSensor(depthSensor), m_adsd3500Hardware(nullptr),
       m_devStarted(false), m_devStreaming(false), m_adsd3500Enabled(false),
-      m_isOffline(false), m_xyzEnabled(true), m_xyzSetViaApi(false),
-      m_rgbEnabled(false), m_cameraFps(0), m_modesVersion(0),
+      m_isOffline(false), m_xyzEnabled(true), m_rgbEnabled(false),
+      m_xyzSetViaApi(false), m_cameraFps(0), m_modesVersion(0),
       m_imagerType(aditof::ImagerType::UNSET) {
 
 #ifdef HAS_RGB_CAMERA

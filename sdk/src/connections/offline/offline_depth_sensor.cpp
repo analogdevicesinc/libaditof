@@ -539,11 +539,10 @@ aditof::Status OfflineDepthSensor::getHeader(uint8_t *buffer,
             LOG(INFO) << "Building Index";
             while (true) {
 
-                uint32_t _bufferSize = 0;
+                _bufferSize = 0;
 
                 pos = m_stream_file_in.tellg();
 
-                uint32_t x;
                 m_stream_file_in.read(reinterpret_cast<char *>(&x), sizeof(x));
 
                 if (m_stream_file_in.eof()) {
