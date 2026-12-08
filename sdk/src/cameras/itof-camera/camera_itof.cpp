@@ -3591,28 +3591,8 @@ CameraItof::setModeFusion(const aditof::ModeFusionConfig &config) {
 
     const uint8_t firstMode = config.firstMode;
     const uint8_t secondMode = config.secondMode;
-    switch (config.method) {
-    case ModeFusionMethod::SrLr:
-        if (!((isShortRangeSensorMode(firstMode) &&
-               isLongRangeSensorMode(secondMode)) ||
-              (isLongRangeSensorMode(firstMode) &&
-               isShortRangeSensorMode(secondMode)))) {
-            LOG(ERROR) << "SR/LR fusion needs one Short Range and one Long "
-                          "Range mode; got "
-                       << (int)firstMode << " and " << (int)secondMode;
-            return Status::INVALID_ARGUMENT;
-        }
-        break;
-    case ModeFusionMethod::TwoLrFrames:
-        if (!isLongRangeSensorMode(firstMode) ||
-            !isLongRangeSensorMode(secondMode)) {
-            LOG(ERROR) << "Two-LR-frames fusion needs two Long Range modes; "
-                          "got "
-                       << (int)firstMode << " and " << (int)secondMode;
-            return Status::INVALID_ARGUMENT;
-        }
-        break;
-    case ModeFusionMethod::LrInvalidation:
+    // Checked before any mode switch so a bad pair leaves the camera as is.
+    if (config.method == ModeFusionMethod::LrInvalidation) {
         if (!isLongRangeSensorMode(firstMode) &&
             !isShortRangeSensorMode(firstMode)) {
             LOG(ERROR) << "LR invalidation fusion needs a Short Range or Long "
@@ -3620,8 +3600,29 @@ CameraItof::setModeFusion(const aditof::ModeFusionConfig &config) {
                        << (int)firstMode;
             return Status::INVALID_ARGUMENT;
         }
-        break;
-    default:
+    } else if (config.method == ModeFusionMethod::SrLr ||
+               config.method == ModeFusionMethod::TwoLrFrames) {
+        std::set<std::pair<uint8_t, std::string>> partners;
+        Status partnerStatus =
+            getModeFusionPartners(config.method, firstMode, partners);
+        if (partnerStatus != Status::OK) {
+            return partnerStatus;
+        }
+        bool validPair = false;
+        std::string validModes;
+        for (const auto &p : partners) {
+            validPair |= (p.first == secondMode);
+            validModes += "\n    " + std::to_string(p.first) + ": " + p.second;
+        }
+        if (!validPair) {
+            LOG(ERROR) << "Mode " << (int)secondMode
+                       << " cannot be fused with mode " << (int)firstMode
+                       << " by " << fusionMethodName(config.method)
+                       << ". Valid second modes:"
+                       << (validModes.empty() ? " none" : validModes);
+            return Status::INVALID_ARGUMENT;
+        }
+    } else {
         LOG(ERROR) << "Unknown mode fusion method " << (int)config.method;
         return Status::INVALID_ARGUMENT;
     }
@@ -3632,36 +3633,6 @@ CameraItof::setModeFusion(const aditof::ModeFusionConfig &config) {
         Status lsStatus = setLensScatterCompensation(false);
         if (lsStatus != Status::OK) {
             return lsStatus;
-        }
-    }
-
-    if (config.method != ModeFusionMethod::LrInvalidation) {
-        // Checked before any mode switch so a bad pair leaves the camera as is.
-        auto findMode = [this](uint8_t m) {
-            return std::find_if(m_availableSensorModeDetails.begin(),
-                                m_availableSensorModeDetails.end(),
-                                [m](const DepthSensorModeDetails &d) {
-                                    return d.modeNumber == m;
-                                });
-        };
-        auto firstIt = findMode(firstMode);
-        auto secondIt = findMode(secondMode);
-        if (firstIt == m_availableSensorModeDetails.end() ||
-            secondIt == m_availableSensorModeDetails.end()) {
-            LOG(ERROR) << "Mode fusion pair " << (int)firstMode << "/"
-                       << (int)secondMode << " is not available on this camera";
-            return Status::INVALID_ARGUMENT;
-        }
-        if (firstIt->baseResolutionWidth != secondIt->baseResolutionWidth ||
-            firstIt->baseResolutionHeight != secondIt->baseResolutionHeight) {
-            LOG(ERROR) << "Mode fusion needs modes of equal resolution; mode "
-                       << (int)firstMode << " is "
-                       << firstIt->baseResolutionWidth << "x"
-                       << firstIt->baseResolutionHeight << ", mode "
-                       << (int)secondMode << " is "
-                       << secondIt->baseResolutionWidth << "x"
-                       << secondIt->baseResolutionHeight;
-            return Status::INVALID_ARGUMENT;
         }
     }
 
@@ -4116,6 +4087,54 @@ CameraItof::getModeFusion(aditof::ModeFusionConfig &config) const {
         config.method = aditof::ModeFusionMethod::None;
     }
     return aditof::Status::OK;
+}
+
+aditof::Status CameraItof::getModeFusionPartners(
+    aditof::ModeFusionMethod method, uint8_t mode,
+    std::set<std::pair<uint8_t, std::string>> &partners) const {
+    using namespace aditof;
+
+    partners.clear();
+    if (m_isOffline) {
+        return Status::UNAVAILABLE;
+    }
+    if (method == ModeFusionMethod::None) {
+        return Status::INVALID_ARGUMENT;
+    }
+    auto modeIt = std::find_if(
+        m_availableSensorModeDetails.begin(),
+        m_availableSensorModeDetails.end(),
+        [mode](const DepthSensorModeDetails &d) { return d.modeNumber == mode; });
+    if (modeIt == m_availableSensorModeDetails.end()) {
+        LOG(ERROR) << "Mode " << (int)mode << " is not available on this camera";
+        return Status::INVALID_ARGUMENT;
+    }
+    if (method == ModeFusionMethod::LrInvalidation) {
+        return Status::OK;
+    }
+
+    const bool modeIsLR = isLongRangeSensorMode(mode);
+    const bool modeIsSR = isShortRangeSensorMode(mode);
+    for (const auto &d : m_availableSensorModeDetails) {
+        if (d.baseResolutionWidth != modeIt->baseResolutionWidth ||
+            d.baseResolutionHeight != modeIt->baseResolutionHeight) {
+            continue;
+        }
+        const bool isLR = isLongRangeSensorMode(d.modeNumber);
+        const bool isSR = isShortRangeSensorMode(d.modeNumber);
+        const bool partner =
+            (method == ModeFusionMethod::SrLr)
+                ? ((modeIsSR && isLR) || (modeIsLR && isSR))
+                : (method == ModeFusionMethod::TwoLrFrames && modeIsLR &&
+                   isLR);
+        if (partner) {
+            partners.emplace(d.modeNumber,
+                             std::to_string(d.baseResolutionWidth) + "x" +
+                                 std::to_string(d.baseResolutionHeight) +
+                                 (isLR ? " Long Range" : " Short Range"));
+        }
+    }
+    return Status::OK;
 }
 
 void CameraItof::normalizeABBuffer(uint16_t * /*abBuffer*/,
