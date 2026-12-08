@@ -197,6 +197,11 @@ PYBIND11_MODULE(aditofpython, m) {
         .value("ModeFusion", aditof::DepthAlgorithm::ModeFusion)
         .value("LensScatter", aditof::DepthAlgorithm::LensScatter);
 
+    py::enum_<aditof::LensScatterBackend>(m, "LensScatterBackend")
+        .value("Auto", aditof::LensScatterBackend::Auto)
+        .value("Neon", aditof::LensScatterBackend::Neon)
+        .value("Cuda", aditof::LensScatterBackend::Cuda);
+
     m.def("isLongRangeMode", &aditof::isLongRangeMode, py::arg("imager"),
           py::arg("mode"), py::arg("numberOfFrequencies"));
     m.def("isShortRangeMode", &aditof::isShortRangeMode, py::arg("imager"),
@@ -731,6 +736,21 @@ PYBIND11_MODULE(aditofpython, m) {
              })
         .def("setLensScatterCompensation",
              &aditof::Camera::setLensScatterCompensation, py::arg("enable"))
+        .def("setLensScatterBackend", &aditof::Camera::setLensScatterBackend,
+             py::arg("backend"))
+        .def("getLensScatterBackends",
+             [](aditof::Camera &camera) {
+                 std::vector<aditof::LensScatterBackend> backends;
+                 aditof::Status status =
+                     camera.getLensScatterBackends(backends);
+                 return std::make_pair(status, backends);
+             })
+        .def("getLensScatterBackend",
+             [](aditof::Camera &camera) {
+                 aditof::LensScatterBackend backend;
+                 aditof::Status status = camera.getLensScatterBackend(backend);
+                 return std::make_pair(status, backend);
+             })
         .def(
             "readSerialNumber",
             [](aditof::Camera &camera, std::string serialNumber,

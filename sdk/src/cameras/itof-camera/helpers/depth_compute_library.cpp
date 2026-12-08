@@ -57,6 +57,74 @@ bool runsStandardDepth(bool hasLensScatter, bool hasModeFusion) {
     return !hasLensScatter || hasModeFusion;
 }
 
+// Order in which LensScatterBackend::Auto tries the backends.
+#ifdef NVIDIA
+const LensScatterBackend kAutoOrder[] = {LensScatterBackend::Cuda,
+                                         LensScatterBackend::Neon};
+#else
+const LensScatterBackend kAutoOrder[] = {LensScatterBackend::Neon,
+                                         LensScatterBackend::Cuda};
+#endif
+
+std::mutex g_mutex;
+LensScatterBackend g_lensScatterBackend = LensScatterBackend::Auto;
+// Set when a CUDA lens scatter context failed to build; Auto then uses NEON.
+bool g_cudaFailed = false;
+
+// The NEON lens scatter dlopen()s libfftw3f.so.3 when it is created.
+bool fftwLoads() {
+    static const bool loads = [] {
+        void *fftw = dlopen("libfftw3f.so.3", RTLD_LAZY | RTLD_LOCAL);
+        if (fftw) {
+            dlclose(fftw);
+        }
+        return fftw != nullptr;
+    }();
+    return loads;
+}
+
+// The CUDA lens scatter library crashes in InitTofiCompute() without a GPU.
+bool gpuAvailable() {
+    static const bool available = [] {
+        // Never unloaded: the driver stays initialized.
+        void *cuda = dlopen("libcuda.so.1", RTLD_NOW | RTLD_LOCAL);
+        using CuInit = int (*)(unsigned int);
+        using CuDeviceGetCount = int (*)(int *);
+        auto cuInit =
+            cuda ? reinterpret_cast<CuInit>(dlsym(cuda, "cuInit")) : nullptr;
+        auto cuDeviceGetCount =
+            cuda ? reinterpret_cast<CuDeviceGetCount>(
+                       dlsym(cuda, "cuDeviceGetCount"))
+                 : nullptr;
+        int devices = 0;
+        const bool ok = cuInit && cuDeviceGetCount && cuInit(0) == 0 &&
+                        cuDeviceGetCount(&devices) == 0 && devices > 0;
+        if (!ok) {
+            LOG(WARNING) << "No usable CUDA GPU: CUDA lens scatter is not "
+                            "available";
+        }
+        return ok;
+    }();
+    return available;
+}
+
+// Whether the library of backend loads. Callers hold g_mutex.
+bool available(LensScatterBackend backend);
+
+// Backend lens scatter runs on, Auto when none loads. Callers hold g_mutex.
+LensScatterBackend resolveLensScatter() {
+    if (g_lensScatterBackend != LensScatterBackend::Auto) {
+        return available(g_lensScatterBackend) ? g_lensScatterBackend
+                                               : LensScatterBackend::Auto;
+    }
+    for (LensScatterBackend backend : kAutoOrder) {
+        if (available(backend)) {
+            return backend;
+        }
+    }
+    return LensScatterBackend::Auto;
+}
+
 #ifdef ADITOF_TOFI_DLOPEN
 
 enum Kind { Standard = 0, LensScatter = 1 };
@@ -67,7 +135,6 @@ struct Library {
     void *config = nullptr;
 };
 
-std::mutex g_mutex;
 Library g_libraries[2];
 int g_selected = Standard;
 // Configs, calibration configs and compute contexts -> library that made them.
@@ -155,8 +222,23 @@ bool has(int kind, const char *name) {
     return lookup(load(kind), name) != nullptr;
 }
 
+bool available(LensScatterBackend backend) {
+    switch (backend) {
+    case LensScatterBackend::Neon:
+        return has(Standard, "LensScatterNeonCreate") && fftwLoads();
+    case LensScatterBackend::Cuda:
+        return !g_cudaFailed &&
+               (has(LensScatter, "InitLensScatterCuda") ||
+                has(Standard, "InitLensScatterCuda")) &&
+               gpuAvailable();
+    default:
+        return false;
+    }
+}
+
 // Library for algorithm, or -1. Callers hold g_mutex.
 int kindFor(DepthAlgorithm algorithm) {
+    // A CUDA lens scatter build without mode fusion has no standard depth.
     const bool lensScatter = has(Standard, "InitLensScatterCuda");
     const bool modeFusion = has(Standard, "ModeFusionProcess");
     switch (algorithm) {
@@ -168,10 +250,15 @@ int kindFor(DepthAlgorithm algorithm) {
     case DepthAlgorithm::ModeFusion:
         return modeFusion ? Standard : -1;
     case DepthAlgorithm::LensScatter:
-        if (has(LensScatter, "InitLensScatterCuda")) {
-            return LensScatter;
+        switch (resolveLensScatter()) {
+        case LensScatterBackend::Neon:
+            return Standard;
+        case LensScatterBackend::Cuda:
+            return has(LensScatter, "InitLensScatterCuda") ? LensScatter
+                                                            : Standard;
+        default:
+            return -1;
         }
-        return lensScatter ? Standard : -1;
     }
     return -1;
 }
@@ -235,6 +322,20 @@ void *symbol(const char *name) {
 
 #else // The library is linked: only what it has is available.
 
+namespace {
+bool available(LensScatterBackend backend) {
+    switch (backend) {
+    case LensScatterBackend::Neon:
+        return symbol("LensScatterNeonCreate") != nullptr && fftwLoads();
+    case LensScatterBackend::Cuda:
+        return !g_cudaFailed && symbol("InitLensScatterCuda") != nullptr &&
+               gpuAvailable();
+    default:
+        return false;
+    }
+}
+} // namespace
+
 Status select(DepthAlgorithm algorithm) {
     return supports(algorithm) ? Status::OK : Status::UNAVAILABLE;
 }
@@ -247,8 +348,10 @@ bool supports(DepthAlgorithm algorithm) {
         return runsStandardDepth(lensScatter, modeFusion);
     case DepthAlgorithm::ModeFusion:
         return modeFusion;
-    case DepthAlgorithm::LensScatter:
-        return lensScatter;
+    case DepthAlgorithm::LensScatter: {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        return resolveLensScatter() != LensScatterBackend::Auto;
+    }
     }
     return false;
 }
@@ -256,6 +359,42 @@ bool supports(DepthAlgorithm algorithm) {
 void *symbol(const char *name) { return dlsym(RTLD_DEFAULT, name); }
 
 #endif // ADITOF_TOFI_DLOPEN
+
+std::vector<LensScatterBackend> lensScatterBackends() {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    std::vector<LensScatterBackend> backends;
+    for (LensScatterBackend backend :
+         {LensScatterBackend::Neon, LensScatterBackend::Cuda}) {
+        if (available(backend)) {
+            backends.push_back(backend);
+        }
+    }
+    return backends;
+}
+
+Status setLensScatterBackend(LensScatterBackend backend) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    if (backend != LensScatterBackend::Auto && !available(backend)) {
+        return Status::UNAVAILABLE;
+    }
+    g_lensScatterBackend = backend;
+    return Status::OK;
+}
+
+LensScatterBackend lensScatterBackend() {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    return resolveLensScatter();
+}
+
+bool fallBackFromCuda() {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    if (g_lensScatterBackend != LensScatterBackend::Auto ||
+        !available(LensScatterBackend::Neon)) {
+        return false;
+    }
+    g_cudaFailed = true;
+    return true;
+}
 
 } // namespace depth_compute_library
 } // namespace aditof

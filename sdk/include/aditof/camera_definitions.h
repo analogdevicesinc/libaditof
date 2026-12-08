@@ -249,6 +249,16 @@ enum class DepthAlgorithm : uint8_t {
 };
 
 /**
+ * @enum LensScatterBackend
+ * @brief Where lens scatter compensation (DepthAlgorithm::LensScatter) runs.
+ */
+enum class LensScatterBackend : uint8_t {
+    Auto = 0, //!< CUDA on NVIDIA when available, else NEON
+    Neon = 1, //!< CPU, ARM NEON: standard depth compute library
+    Cuda = 2, //!< GPU, CUDA: lens scatter depth compute library
+};
+
+/**
  * @enum ModeFusionMethod
  * @brief Mode fusion technique run by the depth-compute library.
  */

@@ -160,6 +160,12 @@ class CameraItof : public aditof::Camera {
         aditof::ModeFusionMethod method, uint8_t mode,
         std::set<std::pair<uint8_t, std::string>> &partners) const override;
     aditof::Status setLensScatterCompensation(bool enable) override;
+    aditof::Status
+    setLensScatterBackend(aditof::LensScatterBackend backend) override;
+    aditof::Status getLensScatterBackends(
+        std::vector<aditof::LensScatterBackend> &backends) const override;
+    aditof::Status
+    getLensScatterBackend(aditof::LensScatterBackend &backend) const override;
     aditof::Status setRgbRotate180(bool enable) override;
     aditof::Status getDepthAlgorithmParams(
         aditof::DepthAlgorithm algorithm, uint16_t mode,
