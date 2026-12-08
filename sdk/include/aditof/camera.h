@@ -643,6 +643,48 @@ class SDK_API Camera {
     }
 
     /**
+     * @brief Selects where lens scatter compensation runs; applied at the
+     * next setMode() call.
+     *
+     * LensScatterBackend::Auto (default) uses CUDA on NVIDIA when its library
+     * loads and a GPU is usable, else NEON; it also switches to NEON when the
+     * CUDA lens scatter fails to initialize. NEON runs in the standard depth
+     * compute library and needs libfftw3f.so.3; CUDA runs in the lens scatter
+     * library (libtofi_ls_*.so).
+     *
+     * @param[in] backend - backend to use
+     * @return Status::UNAVAILABLE in playback or when backend is not available
+     */
+    virtual aditof::Status setLensScatterBackend(LensScatterBackend backend) {
+        (void)backend;
+        return aditof::Status::UNAVAILABLE;
+    }
+
+    /**
+     * @brief Lens scatter backends the installed depth compute libraries
+     * provide (LensScatterBackend::Neon, LensScatterBackend::Cuda).
+     * @param[out] backends - available backends
+     * @return Status
+     */
+    virtual aditof::Status
+    getLensScatterBackends(std::vector<LensScatterBackend> &backends) const {
+        backends.clear();
+        return aditof::Status::UNAVAILABLE;
+    }
+
+    /**
+     * @brief Backend lens scatter compensation runs on, as resolved from the
+     * setLensScatterBackend() selection.
+     * @param[out] backend - LensScatterBackend::Neon or LensScatterBackend::Cuda
+     * @return Status::UNAVAILABLE when no backend is available
+     */
+    virtual aditof::Status
+    getLensScatterBackend(LensScatterBackend &backend) const {
+        backend = LensScatterBackend::Auto;
+        return aditof::Status::UNAVAILABLE;
+    }
+
+    /**
      * @brief Rotates the RGB image 180 degrees, for an RGB camera mounted
      * upside down; applied at the next setMode() call.
      *

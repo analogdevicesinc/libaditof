@@ -26,6 +26,7 @@
 
 #include <aditof/camera_definitions.h>
 #include <aditof/status_definitions.h>
+#include <vector>
 
 namespace aditof {
 
@@ -55,6 +56,33 @@ Status select(DepthAlgorithm algorithm);
  * @brief Whether a library supporting algorithm loads.
  */
 bool supports(DepthAlgorithm algorithm);
+
+/**
+ * @brief Lens scatter backends whose library loads: NEON (standard library
+ * with LensScatterNeonCreate, needs libfftw3f.so.3) and CUDA (lens scatter
+ * library with InitLensScatterCuda, needs a usable GPU).
+ */
+std::vector<LensScatterBackend> lensScatterBackends();
+
+/**
+ * @brief Backend DepthAlgorithm::LensScatter uses; Auto prefers CUDA on
+ * NVIDIA, else NEON.
+ * @return Status::UNAVAILABLE if backend does not load
+ */
+Status setLensScatterBackend(LensScatterBackend backend);
+
+/**
+ * @brief Backend DepthAlgorithm::LensScatter resolves to (Neon or Cuda), Auto
+ * when none loads.
+ */
+LensScatterBackend lensScatterBackend();
+
+/**
+ * @brief After a CUDA lens scatter context failed to build: with Auto selected
+ * and NEON available, stops using CUDA.
+ * @return true if lens scatter now resolves to NEON
+ */
+bool fallBackFromCuda();
 
 /**
  * @brief Address of a symbol of the selected library, or nullptr.
