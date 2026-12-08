@@ -162,6 +162,10 @@ file(GLOB OFFLINE_HEADERS
 )
 
 # RGB Camera sources
+if(WITH_RGB_CAMERA AND NOT ON_TARGET)
+    message(WARNING "WITH_RGB_CAMERA is only supported on target builds; ignored.")
+    set(WITH_RGB_CAMERA OFF)
+endif()
 if(WITH_RGB_CAMERA)
     set(RGB_CAMERA_ALL_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/src/${OS_SPECIFIC_DIR}/ar0234_sensor.cpp
@@ -174,7 +178,6 @@ if(WITH_RGB_CAMERA)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/${OS_SPECIFIC_DIR}/rgb_v4l2_yuv_backend.h
         ${CMAKE_CURRENT_SOURCE_DIR}/src/${OS_SPECIFIC_DIR}/yuv422_to_bgr.h
     )
-    add_definitions(-DHAS_RGB_CAMERA)
     message(STATUS "RGB Camera support enabled")
 endif()
 
@@ -194,12 +197,12 @@ add_library(${PROJECT_NAME} SHARED
     $<$<BOOL:${WITH_OFFLINE}>:${OFFLINE_HEADERS}>
     $<$<BOOL:${WITH_RGB_CAMERA}>:${RGB_CAMERA_ALL_SOURCES}>
     $<$<BOOL:${WITH_RGB_CAMERA}>:${RGB_CAMERA_ALL_HEADERS}>
-    src/cameras/itof-camera/managers/rgbd_fusion_manager.cpp
-    src/rgb_camera_contract.cpp
-    src/connections/target/rgb_v4l2_yuv_backend.h
-    src/connections/target/yuv422_to_bgr.h
-    src/connections/target/yuv422_to_bgr.cpp
 )
+
+if(WITH_RGB_CAMERA)
+    # PUBLIC: <aditof/aditof.h> exposes the RGB sensor API under HAS_RGB_CAMERA.
+    target_compile_definitions(${PROJECT_NAME} PUBLIC HAS_RGB_CAMERA)
+endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE crc32)
 target_link_libraries(${PROJECT_NAME} PRIVATE json-c)
