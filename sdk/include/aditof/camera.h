@@ -32,7 +32,9 @@
 
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace aditof {
@@ -569,7 +571,9 @@ class SDK_API Camera {
      *
      * @param[in] config - fusion method and modes
      * @return Status::UNAVAILABLE in playback,
-     *         Status::INVALID_ARGUMENT for invalid modes or parameters
+     *         Status::INVALID_ARGUMENT for invalid modes or parameters; an
+     *         invalid pair logs the valid second modes (see
+     *         getModeFusionPartners())
      */
     virtual aditof::Status setModeFusion(const ModeFusionConfig &config) {
         (void)config;
@@ -586,6 +590,33 @@ class SDK_API Camera {
     virtual aditof::Status getModeFusion(ModeFusionConfig &config) const {
         config = ModeFusionConfig{};
         config.method = ModeFusionMethod::None;
+        return aditof::Status::UNAVAILABLE;
+    }
+
+    /**
+     * @brief Modes that can be fused with a mode by a fusion method, i.e.
+     * valid ModeFusionConfig::secondMode values for firstMode = mode.
+     *
+     * - SrLr: the Long Range modes of equal resolution for a Short Range
+     *   mode, the Short Range modes of equal resolution for a Long Range one.
+     * - TwoLrFrames: the Long Range modes of equal resolution, mode included.
+     * - LrInvalidation: none, it fuses a single mode.
+     * The set is empty when the mode cannot lead the method (e.g. a PCM mode).
+     * Call after initialize().
+     *
+     * @param[in] method - fusion method
+     * @param[in] mode - first mode of the pair
+     * @param[out] partners - (mode number, mode name) pairs, the name being
+     *             resolution and range, e.g. "1024x1024 Long Range"
+     * @return Status::INVALID_ARGUMENT for ModeFusionMethod::None or a mode
+     *         the camera does not have; Status::UNAVAILABLE in playback
+     */
+    virtual aditof::Status getModeFusionPartners(
+        ModeFusionMethod method, uint8_t mode,
+        std::set<std::pair<uint8_t, std::string>> &partners) const {
+        (void)method;
+        (void)mode;
+        partners.clear();
         return aditof::Status::UNAVAILABLE;
     }
 
