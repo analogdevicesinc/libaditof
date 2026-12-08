@@ -712,6 +712,16 @@ PYBIND11_MODULE(aditofpython, m) {
                  aditof::Status status = camera.getModeFusion(config);
                  return std::make_pair(status, config);
              })
+        .def(
+            "getModeFusionPartners",
+            [](aditof::Camera &camera, aditof::ModeFusionMethod method,
+               uint8_t mode) {
+                std::set<std::pair<uint8_t, std::string>> partners;
+                aditof::Status status =
+                    camera.getModeFusionPartners(method, mode, partners);
+                return std::make_pair(status, partners);
+            },
+            py::arg("method"), py::arg("mode"))
         .def("getSupportedDepthAlgorithms",
              [](aditof::Camera &camera) {
                  std::vector<aditof::DepthAlgorithm> algorithms;
