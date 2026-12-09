@@ -549,7 +549,8 @@ class SDK_API Camera {
      * @brief Starts mode fusion; call it instead of setMode().
      *
      * Methods (see ModeFusionMethod); Short/Long Range per isShortRangeMode()
-     * and isLongRangeMode() (ADTF3066: SR 0, 1, 3, 6 and LR 7, 8):
+     * and isLongRangeMode() (CCB ProcessModeFlag if set, else ADTF3066: SR 0,
+     * 1, 3, 6 and LR 7, 8):
      * - SrLr: firstMode/secondMode are one SR and one LR mode of equal
      *   resolution. IsSRFrameFirst is 1 when firstMode is the
      *   SR mode. Dynamic Mode Switching and metadata in AB are configured
