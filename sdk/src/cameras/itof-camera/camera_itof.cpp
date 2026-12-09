@@ -4063,7 +4063,8 @@ bool CameraItof::isShortRangeSensorMode(uint8_t mode) const {
     for (const auto &d : m_availableSensorModeDetails) {
         if (d.modeNumber == mode) {
             return !d.isPCM && aditof::isShortRangeMode(m_imagerType, mode,
-                                                        d.numberOfFrequencies);
+                                                        d.numberOfFrequencies,
+                                                        d.processModeFlag);
         }
     }
     return false;
@@ -4073,7 +4074,8 @@ bool CameraItof::isLongRangeSensorMode(uint8_t mode) const {
     for (const auto &d : m_availableSensorModeDetails) {
         if (d.modeNumber == mode) {
             return !d.isPCM && aditof::isLongRangeMode(m_imagerType, mode,
-                                                       d.numberOfFrequencies);
+                                                       d.numberOfFrequencies,
+                                                       d.processModeFlag);
         }
     }
     return false;
