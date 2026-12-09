@@ -298,12 +298,37 @@ aditof::Status Adsd3500ChipConfigManager::readModesFromCCBM(
         modeDetails.baseResolutionWidth = modeStruct[i].width;
         modeDetails.numberOfPhases = modeStruct[i].noOfPhases;
         modeDetails.numberOfFrequencies = modeStruct[i].nFreq;
-        modeDetails.isPCM = modeStruct[i].isPCM;
 
         if (modeDetails.baseResolutionWidth == 0 ||
             modeDetails.baseResolutionHeight == 0) {
             continue; // Invalid dimensions
         }
+
+        const uint8_t processMode = modeStruct[i].ProcessModeFlag;
+        switch (processMode) {
+        case CCB_PROCESS_MODE_DEPTH:
+        case CCB_PROCESS_MODE_DEPTH_SR:
+        case CCB_PROCESS_MODE_DEPTH_LR:
+            modeDetails.isPCM = 0;
+            break;
+        case CCB_PROCESS_MODE_PASS_THROUGH:
+            modeDetails.isPCM = 1;
+            break;
+        default:
+            LOG(WARNING) << "Skipping mode "
+                         << static_cast<int>(modeDetails.modeNumber)
+                         << ": unsupported ProcessModeFlag "
+                         << static_cast<int>(processMode);
+            continue;
+        }
+        modeDetails.processModeFlag = processMode;
+
+        DLOG(INFO) << "CCB mode " << static_cast<int>(modeDetails.modeNumber)
+                   << ": ProcessModeFlag=" << static_cast<int>(processMode)
+                   << " preload_P0="
+                   << static_cast<int>(modeStruct[i].preload_P0)
+                   << " SensorRowsPerMipiPacket="
+                   << modeStruct[i].SensorRowsPerMipiPacket;
 
         // Read INI file content for non-PCM modes
         IniTableEntry iniTableContent;

@@ -203,9 +203,11 @@ PYBIND11_MODULE(aditofpython, m) {
         .value("Cuda", aditof::LensScatterBackend::Cuda);
 
     m.def("isLongRangeMode", &aditof::isLongRangeMode, py::arg("imager"),
-          py::arg("mode"), py::arg("numberOfFrequencies"));
+          py::arg("mode"), py::arg("numberOfFrequencies"),
+          py::arg("processModeFlag") = 0);
     m.def("isShortRangeMode", &aditof::isShortRangeMode, py::arg("imager"),
-          py::arg("mode"), py::arg("numberOfFrequencies"));
+          py::arg("mode"), py::arg("numberOfFrequencies"),
+          py::arg("processModeFlag") = 0);
 
     py::class_<aditof::ModeFusionConfig>(m, "ModeFusionConfig")
         .def(py::init<>())
@@ -286,6 +288,8 @@ PYBIND11_MODULE(aditofpython, m) {
         .def_readwrite("metadataSize",
                        &aditof::DepthSensorModeDetails::metadataSize)
         .def_readwrite("isPCM", &aditof::DepthSensorModeDetails::isPCM)
+        .def_readwrite("processModeFlag",
+                       &aditof::DepthSensorModeDetails::processModeFlag)
         .def_readwrite("driverConfiguration",
                        &aditof::DepthSensorModeDetails::driverConfiguration);
 
