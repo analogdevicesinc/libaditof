@@ -190,6 +190,12 @@ struct DepthSensorModeDetails {
      * @brief Stores the content of a frame
     */
     DriverConfiguration driverConfiguration;
+
+    /**
+     * @brief ProcessModeFlag from the CCB mode map table (see
+     * CcbProcessMode); 0 when the mode is not read from the CCB
+    */
+    uint8_t processModeFlag;
 };
 
 /**
