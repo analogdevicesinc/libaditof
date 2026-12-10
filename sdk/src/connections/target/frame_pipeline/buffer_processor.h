@@ -278,8 +278,6 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
     // 0xFFFFFFFF if unreadable.
     uint32_t readRawFrameNumber(const uint8_t *raw, size_t size) const;
     void calculateFrameSize(uint8_t &bitsInAB, uint8_t &bitsInConf);
-    // Raw bypass words (12-bit sign-magnitude << 4) to int16, in place.
-    static void convertRawToInt16(uint8_t *raw, size_t sizeBytes);
 #ifdef HAS_RGB_CAMERA
     void captureRGBFrameThread();
     static void rotateRgbFrame180(aditof::RGBFrame &frame);
