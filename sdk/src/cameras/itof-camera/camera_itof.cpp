@@ -105,6 +105,18 @@ static const char *fusionMethodName(aditof::ModeFusionMethod method) {
     }
 }
 
+static const char *
+lensScatterBackendName(aditof::LensScatterBackend backend) {
+    switch (backend) {
+    case aditof::LensScatterBackend::Neon:
+        return "NEON (CPU)";
+    case aditof::LensScatterBackend::Cuda:
+        return "CUDA (GPU)";
+    default:
+        return "Auto";
+    }
+}
+
 /**
  * @brief Rotates XYZ lookup tables 90° for portrait VGA orientation.
  *
@@ -3912,8 +3924,8 @@ aditof::Status CameraItof::setLensScatterCompensation(bool enable) {
         return Status::UNAVAILABLE;
     }
     if (enable && !isDepthAlgorithmSupported(DepthAlgorithm::LensScatter)) {
-        LOG(ERROR) << "Lens scatter compensation needs the lens scatter "
-                      "depth compute library";
+        LOG(ERROR) << "Lens scatter compensation needs a depth compute "
+                      "library with lens scatter (NEON or CUDA)";
         return Status::UNAVAILABLE;
     }
     if (!enable && !isDepthAlgorithmSupported(DepthAlgorithm::None)) {
@@ -3952,6 +3964,44 @@ aditof::Status CameraItof::setLensScatterCompensation(bool enable) {
               << (enable ? "enabled" : "disabled")
               << ", applied at the next setMode()";
     return Status::OK;
+}
+
+aditof::Status
+CameraItof::setLensScatterBackend(aditof::LensScatterBackend backend) {
+    using namespace aditof;
+
+    if (m_isOffline) {
+        LOG(ERROR) << "Lens scatter compensation is not available in playback";
+        return Status::UNAVAILABLE;
+    }
+    Status status = depth_compute_library::setLensScatterBackend(backend);
+    if (status != Status::OK) {
+        LOG(ERROR) << "Lens scatter backend " << lensScatterBackendName(backend)
+                   << " is not available";
+        return status;
+    }
+    LOG(INFO) << "Lens scatter backend " << lensScatterBackendName(backend)
+              << ", applied at the next setMode()";
+    return Status::OK;
+}
+
+aditof::Status CameraItof::getLensScatterBackends(
+    std::vector<aditof::LensScatterBackend> &backends) const {
+    if (m_isOffline) {
+        backends.clear();
+        return aditof::Status::UNAVAILABLE;
+    }
+    backends = aditof::depth_compute_library::lensScatterBackends();
+    return aditof::Status::OK;
+}
+
+aditof::Status
+CameraItof::getLensScatterBackend(aditof::LensScatterBackend &backend) const {
+    backend = m_isOffline ? aditof::LensScatterBackend::Auto
+                          : aditof::depth_compute_library::lensScatterBackend();
+    return backend == aditof::LensScatterBackend::Auto
+               ? aditof::Status::UNAVAILABLE
+               : aditof::Status::OK;
 }
 
 aditof::Status CameraItof::getDepthAlgorithmParams(
@@ -4120,13 +4170,27 @@ aditof::Status CameraItof::initPrimaryDepthCompute(
         return libraryStatus;
     }
 
+    std::map<std::string, std::string> computeParams = params;
+    if (m_config->getActiveAlgorithm() == DepthAlgorithm::LensScatter) {
+        const LensScatterBackend backend =
+            depth_compute_library::lensScatterBackend();
+        LOG(INFO) << "Lens scatter compensation on "
+                  << lensScatterBackendName(backend);
+        if (backend == LensScatterBackend::Neon) {
+            // The NEON lens scatter fails to initialize otherwise (5x5 JBLF).
+            computeParams["jblfApplyFlag"] = "1";
+            computeParams["jblfWindowSize"] = "5";
+        }
+    }
+
     std::string s;
-    for (const auto &param : params) {
+    for (const auto &param : computeParams) {
         s += param.first + "=" + param.second + "\n";
     }
 
-    auto ispIt = params.find("depthComputeIspEnable");
-    const bool ispEnabled = (ispIt != params.end() && ispIt->second == "1");
+    auto ispIt = computeParams.find("depthComputeIspEnable");
+    const bool ispEnabled =
+        (ispIt != computeParams.end() && ispIt->second == "1");
 
     if (ispEnabled) {
         LOG(INFO) << "Initializing depth compute with ISP (parsed dealias "
@@ -4146,9 +4210,19 @@ aditof::Status CameraItof::initPrimaryDepthCompute(
         LOG(ERROR) << "Raw CCB data not available for non-ISP mode!";
         return Status::GENERIC_ERROR;
     }
-    return m_depthSensor->initTargetDepthCompute(
+    Status status = m_depthSensor->initTargetDepthCompute(
         (uint8_t *)s.c_str(), s.size(), (uint8_t *)rawCCB.c_str(),
         rawCCB.size());
+    if (status != Status::OK &&
+        m_config->getActiveAlgorithm() == DepthAlgorithm::LensScatter &&
+        depth_compute_library::lensScatterBackend() ==
+            LensScatterBackend::Cuda &&
+        depth_compute_library::fallBackFromCuda()) {
+        LOG(WARNING) << "CUDA lens scatter failed to initialize, falling "
+                        "back to NEON";
+        return initPrimaryDepthCompute(params);
+    }
+    return status;
 }
 
 aditof::Status
