@@ -467,7 +467,7 @@ int Platform::getRgbFsyncHighTimeUs() const {
 /**
  * @brief Whether the SDK should read the RGBD calibration (0x30) from chip.
  *
- * @return false on GMSL3 builds: the module has none, and the failed read
+ * @return false where the module has no RGBD calibration: the failed read
  *         leaves the ADSD3500 in burst mode so STREAMON fails.
  */
 bool Platform::hasChipRgbdCalibration() const {

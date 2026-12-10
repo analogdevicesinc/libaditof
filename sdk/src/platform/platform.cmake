@@ -35,7 +35,7 @@ if(NVIDIA)
         # power enable there, the ADSD3500 reset is TOFISP_RST_L (PP.01), and
         # the deserializer is configured for 1.5 Gbps/lane without deskew.
         # The RGB ISP runs slave firmware triggered by the ADSD3500 FSYNC
-        # (FW 8.3.0+, 4 ms high time), and the module has no RGBD calibration.
+        # (FW 8.3.0+, 4 ms high time).
         # Its GW5 embedded data arrives as the line after the image.
         # The module is mounted so the ToF frame needs 90 deg CCW and the RGB
         # frame 180 deg to be upright.
@@ -44,7 +44,6 @@ if(NVIDIA)
         set(PLATFORM_MIPI_OUTPUT_SPEED 3) # 1.5 Gbps
         set(PLATFORM_DESKEW_ENABLED 0)
         set(PLATFORM_RGB_FSYNC_HIGH_TIME_US 4000)
-        set(PLATFORM_READ_RGBD_CALIBRATION 0)
         set(PLATFORM_RGB_EMBEDDED_DATA 2)
         set(PLATFORM_TOF_ROTATE_CCW 1)
         set(PLATFORM_RGB_ROTATE_180 1)

@@ -72,14 +72,6 @@
 #undef NDEBUG
 #include <cassert>
 
-// TEMPORARY: RGB intrinsics + rgb2tof extrinsics from a file instead of the
-// chip NVM, for modules whose NVM cannot be written yet (GMSL3). The file is
-// the 104-byte blob written by rgbd_nvm_tools/rgbd_json_to_bin.py.
-static const char *rgbdCalibrationFileOverride() {
-    const char *path = std::getenv("ADITOF_RGBD_CALIBRATION_FILE");
-    return (path && *path) ? path : nullptr;
-}
-
 // Logs both fusion modes' ini parameters in the same format setMode() uses.
 static void
 logFusionParams(int firstMode,
@@ -425,13 +417,12 @@ aditof::Status CameraItof::start() {
     using namespace aditof;
 
     // Read before STREAMON: the chip read drops frames once streaming, and
-    // recordings carry the calibration. Skipped where the module has none
-    // (GMSL3): the failed read leaves the chip in burst mode.
+    // recordings carry the calibration. Skipped where the module has none:
+    // the failed read leaves the chip in burst mode.
     m_rgbdFusion->reset();
     const bool readChipCalibration =
         m_rgbEnabled &&
-        (aditof::platform::Platform::getInstance().hasChipRgbdCalibration() ||
-         rgbdCalibrationFileOverride());
+        aditof::platform::Platform::getInstance().hasChipRgbdCalibration();
     if (readChipCalibration || m_isOffline) {
         uint8_t calibration[RecordingManager::RGBD_CALIBRATION_SIZE] = {};
         if (readRGBDCalibrationFromChip(calibration) == Status::OK) {
@@ -2124,41 +2115,6 @@ aditof::Status CameraItof::readRGBDCalibrationFromChip(uint8_t data[160]) {
     }
 
     // Return cached buffer if already read this session.
-    if (m_rgbdCalibBuf.size() != RecordingManager::RGBD_CALIBRATION_SIZE &&
-        rgbdCalibrationFileOverride()) {
-        // 104-byte file = floats 14-39 of the 0x30 response; floats 0-13
-        // (ToF intrinsics) come from the firmware mode data, as with 0x30.
-        constexpr size_t kTofBytes = 14 * sizeof(float);
-        constexpr size_t kFileBytes =
-            RecordingManager::RGBD_CALIBRATION_SIZE - kTofBytes;
-        const char *path = rgbdCalibrationFileOverride();
-        std::ifstream file(path, std::ios::binary);
-        uint8_t raw[RecordingManager::RGBD_CALIBRATION_SIZE] = {};
-        TofiXYZDealiasData modeData;
-        if (!file.read(reinterpret_cast<char *>(raw + kTofBytes), kFileBytes) ||
-            file.peek() != std::char_traits<char>::eof()) {
-            LOG(ERROR) << "ADITOF_RGBD_CALIBRATION_FILE " << path << " is not a "
-                       << kFileBytes << "-byte RGBD calibration blob";
-            return Status::INVALID_ARGUMENT;
-        }
-        if (m_calibrationMgr->getXYZDealiasData(m_modeDetailsCache.modeNumber,
-                                                modeData) != Status::OK) {
-            LOG(ERROR) << "No ToF intrinsics for mode "
-                       << m_modeDetailsCache.modeNumber
-                       << "; cannot use the RGBD calibration file";
-            return Status::UNAVAILABLE;
-        }
-        std::memcpy(raw, &modeData.camera_intrinsics, kTofBytes);
-        m_rgbdCalibBuf.assign(raw, raw + sizeof(raw));
-        LOG(WARNING) << "RGBD calibration loaded from file " << path
-                     << " instead of the chip (temporary override)";
-#ifdef HAS_RGB_CAMERA
-        if (m_rgbSensor) {
-            const aditof::RGBSensorConfig rgbCfg = m_rgbSensor->getConfig();
-            warnIfRGBPrincipalPointOff(raw, rgbCfg.width, rgbCfg.height);
-        }
-#endif
-    }
     if (m_rgbdCalibBuf.size() != RecordingManager::RGBD_CALIBRATION_SIZE) {
         // Issue GET_RGBD_CALIBRATION_DATA (0x30) burst read.
         // MUST be called AFTER setMode() and BEFORE start() (STREAMON):
