@@ -263,7 +263,7 @@ static const std::map<std::string, std::string> lensScatterDefaults = {
     {"lensScatterCompensationEnabled", "1"},
     {"modeFusionEnabled", "0"},
     {"headerSize", "0"},
-    {"inputFormat", "raw16"},
+    {"inputFormat", "raw16_bits12_shift4"},
     {"depthComputeIspEnable", "0"},
     {"interleavingEnable", "0"},
     {"bitsInConf", "0"},
