@@ -158,6 +158,20 @@ public:
    - `virtual Status stopRecording() = 0;`
    - `virtual Status setPlaybackFile(std::string &filePath) = 0;`
 
+10. **Depth algorithms: mode fusion and lens scatter compensation** (see [Mode Fusion](https://github.com/analogdevicesinc/libaditof/wiki/Using-the-SDK:-CPP#mode-fusion) and [Lens Scatter Compensation](https://github.com/analogdevicesinc/libaditof/wiki/Using-the-SDK:-CPP#lens-scatter-compensation))
+    - `virtual Status getSupportedDepthAlgorithms(std::vector<DepthAlgorithm> &algorithms) const;`
+    - `virtual Status getDepthAlgorithmParams(DepthAlgorithm algorithm, uint16_t mode, std::map<std::string, std::string> &params);`
+    - Mode fusion:
+      - `virtual Status setModeFusion(const ModeFusionConfig &config);`
+      - `virtual Status getModeFusion(ModeFusionConfig &config) const;`
+      - `virtual Status getModeFusionPartners(ModeFusionMethod method, uint8_t mode, std::set<std::pair<uint8_t, std::string>> &partners) const;`
+    - Lens scatter compensation:
+      - `virtual Status setLensScatterCompensation(bool enable);`
+      - `virtual Status setLensScatterBackend(LensScatterBackend backend);`
+      - `virtual Status getLensScatterBackends(std::vector<LensScatterBackend> &backends) const;`
+      - `virtual Status getLensScatterBackend(LensScatterBackend &backend) const;`
+    - Types (`camera_definitions.h`): `DepthAlgorithm`, `ModeFusionMethod`, `ModeFusionConfig`, `LensScatterBackend`, and the helpers `isShortRangeMode()` / `isLongRangeMode()`.
+
 **Typical usage (simplified):**
 
 ```cpp
@@ -443,6 +457,36 @@ while (player.readNextFrame(frame) == aditof::Status::OK) {
     frame.getData("depth", &depth);
     // Process offline depth frame...
 }
+```
+
+### 3.3 Mode Fusion
+
+Call `setModeFusion()` instead of `setMode()`. Details: [Mode Fusion](https://github.com/analogdevicesinc/libaditof/wiki/Using-the-SDK:-CPP#mode-fusion).
+
+```cpp
+aditof::ModeFusionConfig fusion;
+fusion.method = aditof::ModeFusionMethod::SrLr;
+fusion.firstMode = 0;  // Short Range
+fusion.secondMode = 7; // Long Range, same resolution
+
+camera->initialize();
+camera->setModeFusion(fusion);
+camera->start();
+camera->requestFrame(&frame); // fused depth
+camera->stop();
+```
+
+### 3.4 Lens Scatter Compensation
+
+Enable it, then call `setMode()`. Details: [Lens Scatter Compensation](https://github.com/analogdevicesinc/libaditof/wiki/Using-the-SDK:-CPP#lens-scatter-compensation).
+
+```cpp
+camera->initialize();
+camera->setLensScatterCompensation(true); // applied at the next setMode()
+camera->setMode(0);
+camera->start();
+camera->requestFrame(&frame); // depth with lens scatter compensation
+camera->stop();
 ```
 
 ---

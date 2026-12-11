@@ -115,6 +115,48 @@ Describes how a camera or sensor is connected.
 
 ---
 
+### 2.4 `ModeFusionMethod`
+
+**C++ enum:** `aditof::ModeFusionMethod`  
+**Python enum:** `aditofpython.ModeFusionMethod`
+
+Values:
+
+- `ModeFusionMethod.None_` – fusion inactive
+- `ModeFusionMethod.SrLr` – 1 Short Range + 1 Long Range frame; extends the usable depth range
+- `ModeFusionMethod.LrInvalidation` – 1 frame (SR or LR); invalidates unreliable depth pixels, including multipath
+- `ModeFusionMethod.TwoLrFrames` – 2 Long Range frames; rejects inconsistent measurements, including flying pixels
+
+See [Mode Fusion](https://github.com/analogdevicesinc/libaditof/wiki/Using-the-SDK:-CPP#mode-fusion).
+
+---
+
+### 2.5 `DepthAlgorithm`
+
+**C++ enum:** `aditof::DepthAlgorithm`  
+**Python enum:** `aditofpython.DepthAlgorithm`
+
+Values:
+
+- `DepthAlgorithm.None_` – standard depth compute
+- `DepthAlgorithm.ModeFusion` – mode fusion (`"mode-fusion"` config section)
+- `DepthAlgorithm.LensScatter` – lens scatter compensation (`"lens-scatter"` config section)
+
+---
+
+### 2.6 `LensScatterBackend`
+
+**C++ enum:** `aditof::LensScatterBackend`  
+**Python enum:** `aditofpython.LensScatterBackend`
+
+Values:
+
+- `LensScatterBackend.Auto` – CUDA on NVIDIA when available, else NEON (default)
+- `LensScatterBackend.Neon` – CPU
+- `LensScatterBackend.Cuda` – GPU
+
+---
+
 ## 3. Data Structures
 
 These are thin Python bindings over the C++ structs defined in the SDK headers.
@@ -255,6 +297,20 @@ Fields:
 - `driverConfiguration` (a `DriverConfiguration`)
 
 Used with `DepthSensorInterface.getModeDetails` and `DepthSensorInterface.setMode`.
+
+---
+
+### 3.9 `ModeFusionConfig`
+
+**Python class:** `aditofpython.ModeFusionConfig`  
+
+Fields:
+
+- `method` – `ModeFusionMethod` (default `SrLr`)
+- `firstMode` – mode leading the sequence; the only mode for `LrInvalidation`
+- `secondMode` – second mode of the pair; unused for `LrInvalidation`
+
+Used with `Camera.setModeFusion` and `Camera.getModeFusion`.
 
 ---
 
@@ -479,6 +535,57 @@ Many methods are exposed to configure and query the ADSD3500, including:
 - Mode configuration:
   - `adsd3500SetToggleMode(mode)` – toggle between modes.
   - `adsd3500ToggleFsync()` – toggle frame sync.
+
+#### 5.2.8 Depth algorithms: mode fusion and lens scatter compensation
+
+See [Depth Algorithms](https://github.com/analogdevicesinc/libaditof/wiki/Using-the-SDK:-CPP#depth-algorithms) for the behaviour, methods and parameters.
+
+- `getSupportedDepthAlgorithms()` → `(Status, list of DepthAlgorithm)`
+- `getDepthAlgorithmParams(algorithm, mode)` → `(Status, dict)`
+- Mode fusion:
+  - `setModeFusion(config)` – `config` is a `ModeFusionConfig`; call instead of `setMode()`. Returns `Status`.
+  - `getModeFusion()` → `(Status, ModeFusionConfig)`
+  - `getModeFusionPartners(method, mode)` → `(Status, set of (mode, name))`, e.g. `{(7, '512x640 Long Range')}`
+- Lens scatter compensation:
+  - `setLensScatterCompensation(enable)` – applied at the next `setMode()`. Returns `Status`.
+  - `setLensScatterBackend(backend)` – `LensScatterBackend`. Returns `Status`.
+  - `getLensScatterBackends()` → `(Status, list of LensScatterBackend)`
+  - `getLensScatterBackend()` → `(Status, LensScatterBackend)`
+- Module functions: `isShortRangeMode(imager, mode, numberOfFrequencies)`, `isLongRangeMode(imager, mode, numberOfFrequencies)` → `bool`
+
+```python
+import aditofpython as tof
+
+# Mode fusion
+fusion = tof.ModeFusionConfig()
+fusion.method = tof.ModeFusionMethod.SrLr
+fusion.firstMode = 0   # Short Range
+fusion.secondMode = 7  # Long Range, same resolution
+
+camera.initialize()
+status, partners = camera.getModeFusionPartners(tof.ModeFusionMethod.SrLr, 0)
+camera.setModeFusion(fusion)
+camera.start()
+frame = tof.Frame()
+camera.requestFrame(frame)
+camera.stop()
+
+# LR invalidation: one mode, criterion in lrInvalType
+fusion.method = tof.ModeFusionMethod.LrInvalidation
+fusion.firstMode = 7
+camera.setFrameProcessParams({'lrInvalType': '1'}, fusion.firstMode)
+camera.setModeFusion(fusion)
+
+# Lens scatter compensation
+status, backends = camera.getLensScatterBackends()
+camera.setLensScatterBackend(tof.LensScatterBackend.Auto)
+camera.setLensScatterCompensation(True)
+camera.setMode(0)
+status, used = camera.getLensScatterBackend()
+camera.start()
+camera.requestFrame(frame)
+camera.stop()
+```
 
 ---
 
