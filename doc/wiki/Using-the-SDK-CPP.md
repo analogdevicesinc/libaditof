@@ -291,7 +291,7 @@ These are the `DepthAlgorithm::ModeFusion` params, set per mode in the `"mode-fu
 
 | Parameter | Method | Default | SDK notes |
 |---|---|---|---|
-| `ABFusionEnabled` | `SrLr` | 0 | 0 or 1. |
+| `ABFusionEnabled` | `SrLr` | 0 | 1: the AB images of the SR and LR frames are fused as well as the depth. |
 | `lrInvalType` | `LrInvalidation` | 1 | Invalidation criterion: 1 AB, 2 edge confidence, 3 confidence, 4 radial depth. `setModeFusion()` rejects other values. |
 | `lrInvalThreshold` | `LrInvalidation` | 150 | Used with `lrInvalType` 1, 2 and 3. |
 | `lrInvalRadialMin` / `lrInvalRadialMax` | `LrInvalidation` | 100 / 7500 | Used with `lrInvalType` 4; then `setModeFusion()` rejects a min that is not below the max. |
