@@ -287,30 +287,17 @@ For `LrInvalidation`, set only `firstMode`, and choose the criterion with `lrInv
 
 ### Mode fusion parameters
 
-These are the `DepthAlgorithm::ModeFusion` params, set per mode in the `"mode-fusion"` section of the JSON config or with `setFrameProcessParams()`. Each one only affects the method it belongs to. On/off parameters take 0 (off) or 1 (on).
+These are the `DepthAlgorithm::ModeFusion` params, set per mode in the `"mode-fusion"` section of the JSON config or with `setFrameProcessParams()`, and passed to the depth compute library. Each one only affects the method it belongs to.
 
-**`SrLr`**
-
-| Parameter | Default | Meaning |
-|---|---|---|
-| `ABFusionEnabled` | 0 (off) | When on, the AB (active brightness) images of the SR and LR frames are fused as well as the depth. |
-
-**`LrInvalidation`**
-
-| Parameter | Default | Meaning |
-|---|---|---|
-| `lrInvalType` | 1 | What decides whether a pixel is invalidated: 1 = AB, 2 = edge confidence, 3 = confidence, 4 = radial depth. |
-| `lrInvalThreshold` | 150 | Cut-off value used with `lrInvalType` 1, 2 and 3. Pixels that fail it are invalidated. |
-| `lrInvalRadialMin` | 100 | Lower end of the valid radial depth range, in mm, used with `lrInvalType` 4. Must be below `lrInvalRadialMax`. |
-| `lrInvalRadialMax` | 7500 | Upper end of the valid radial depth range, in mm, used with `lrInvalType` 4. |
-| `edgeConfidenceEnabled` | 0 (off) | Turns on the ADSD3500 edge-confidence output. Must be on for `lrInvalType` 2 and 3. |
-
-**`TwoLrFrames`**
-
-| Parameter | Default | Meaning |
-|---|---|---|
-| `twoLRFramesThreshold` | 100 | Largest depth difference allowed between the two frames for a pixel. Pixels that differ by more are rejected. |
-| `frameAOutputEnabled` | 0 (off) | When on, frame A (the `firstMode` frame) is output. |
+| Parameter | Method | Default | SDK notes |
+|---|---|---|---|
+| `ABFusionEnabled` | `SrLr` | 0 | 0 or 1. |
+| `lrInvalType` | `LrInvalidation` | 1 | Invalidation criterion: 1 AB, 2 edge confidence, 3 confidence, 4 radial depth. `setModeFusion()` rejects other values. |
+| `lrInvalThreshold` | `LrInvalidation` | 150 | Used with `lrInvalType` 1, 2 and 3. |
+| `lrInvalRadialMin` / `lrInvalRadialMax` | `LrInvalidation` | 100 / 7500 | Used with `lrInvalType` 4; then `setModeFusion()` rejects a min that is not below the max. |
+| `edgeConfidenceEnabled` | `LrInvalidation` | 0 | 1: `setModeFusion()` enables the ADSD3500 edge-confidence output. Needed for `lrInvalType` 2 and 3; the SDK logs a warning if it is 0. |
+| `twoLRFramesThreshold` | `TwoLrFrames` | 100 | |
+| `frameAOutputEnabled` | `TwoLrFrames` | 0 | 0 or 1. |
 
 `modeFusionEnabled`, `srlrFusionEnabled`, `lrInvalEnabled`, `twoLRFramesFusionEnabled` and `IsSRFrameFirst` are set by `setModeFusion()` from the method and modes; values in the JSON config are overridden.
 
@@ -372,7 +359,7 @@ Select the backend before `setMode()`:
 
 ### Lens scatter parameters
 
-Each mode's `DepthAlgorithm::LensScatter` params (`"lens-scatter"` section of the JSON config) are added to its standard depth params while lens scatter is enabled. The defaults are tuned for the module and normally need no change.
+Each mode's `DepthAlgorithm::LensScatter` params (`"lens-scatter"` section of the JSON config) are added to its standard depth params while lens scatter is enabled, and passed to the depth compute library. Read them with `getDepthAlgorithmParams(DepthAlgorithm::LensScatter, mode, params)`.
 
 ## Examples
 
