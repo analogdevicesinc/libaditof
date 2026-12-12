@@ -372,27 +372,18 @@ class CameraItof : public aditof::Camera {
     uint16_t m_fusionFps = 0; // Sensor fps requested while fused, 0 = ini fps
 
 #ifdef HAS_RGB_CAMERA
-    // Per-start counters behind the RGB-versus-depth sync log lines.
+    // Per-start RGB-to-depth pairing state.
     struct RgbSyncStats {
         bool sizeMismatchLogged = false;
-        uint64_t depthFrames = 0;
-        uint64_t dropped = 0; // depth frames without an RGB pair
         uint32_t consecutiveDrops = 0;
-        uint64_t skipped = 0; // RGB frames whose depth frame was lost
-        uint64_t fusionPartner = 0; // RGB frames of a fused pair's other half
-        bool paired = false;        // At least one pair since start()
+        bool paired = false; // At least one pair since start()
         std::chrono::steady_clock::time_point started;
-        double waitSumMs = 0.0;
-        double waitMaxMs = 0.0;
-        uint64_t depthAheadSum = 0;
-        size_t depthAheadMax = 0;
         // RGB frame number minus depth frame number, from the first pair.
         bool haveOffset = false;
         uint32_t offset = 0;
         // RGB frame that belongs to a later depth frame.
         bool heldValid = false;
         aditof::RGBFrame held;
-        std::chrono::steady_clock::time_point lastSummary;
     } m_rgbSync;
     // One more depth frame in a row without RGB fails requestFrame().
     static constexpr uint32_t MAX_CONSECUTIVE_RGB_DROPS = 2;

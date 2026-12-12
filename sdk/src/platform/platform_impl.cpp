@@ -477,7 +477,7 @@ bool Platform::hasChipRgbdCalibration() const {
 /**
  * @brief Where the RGB camera puts its GW5 embedded data in each buffer.
  *
- * @return 0 = not delivered (frames get a stand-in count), 1 = line before
+ * @return 0 = not delivered (frames have no metadata), 1 = line before
  *         the image, 2 = line after the image (GMSL3).
  */
 int Platform::getRgbEmbeddedDataLocation() const {

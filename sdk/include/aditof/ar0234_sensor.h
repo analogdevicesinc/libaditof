@@ -69,7 +69,7 @@ struct RGBFrame {
     uint64_t monotonicUs;      ///< CLOCK_MONOTONIC time (us), 0 if unknown
     RGBPixelFormat format;     ///< Pixel layout of data
     std::vector<uint8_t> embeddedData; ///< GW5 ancillary data, empty if none
-    RgbFrameMetadata metadata; ///< Decoded embeddedData, or a stand-in count
+    RgbFrameMetadata metadata; ///< Decoded embeddedData
     bool hasMetadata;          ///< metadata is valid
 
     RGBFrame()
@@ -125,7 +125,7 @@ static const RGBModeConfig RGB_MODES[] = {
  * before or after the image; to be confirmed on the Jetson driver (O12).
  */
 enum class RGBEmbeddedDataLocation {
-    NONE,         ///< Not delivered; metadata carries a stand-in frame count
+    NONE,         ///< Not delivered; frames have no metadata
     BUFFER_START, ///< One stride-sized line before the image
     BUFFER_END    ///< One stride-sized line after the image
 };

@@ -238,7 +238,6 @@ bool RGBV4L2YuvBackend::start() {
     }
 
     m_haveSequence = false;
-    m_standInCounter.reset();
     m_frameCount = 0;
     m_missedFrames = 0;
     m_badFrames = 0;
@@ -382,9 +381,6 @@ bool RGBV4L2YuvBackend::getFrame(RGBFrame &frame, uint32_t timeoutMs) {
     frame.format = m_format;
     frame.sequence = sequence;
     frame.monotonicUs = monotonicUs;
-    if (m_config.embeddedData == RGBEmbeddedDataLocation::NONE) {
-        m_standInCounter.stamp(frame);
-    }
     ++m_frameCount;
     return true;
 }
