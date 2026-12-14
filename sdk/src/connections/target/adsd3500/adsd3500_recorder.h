@@ -46,12 +46,12 @@ class Adsd3500Recorder {
 
     /**
      * @brief Start recording frames to file.
-     * @param[in] fileName Path to output recording file
+     * @param[in,out] fileName Recording folder; receives the generated file path
      * @param[in] parameters Recording parameters (mode info, resolution, etc.)
      * @param[in] paramSize Size of parameters buffer in bytes
      * @return Status::OK on success, error code otherwise
      */
-    Status startRecording(const std::string &fileName, uint8_t *parameters,
+    Status startRecording(std::string &fileName, uint8_t *parameters,
                           uint32_t paramSize);
 
     /**
