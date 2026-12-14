@@ -378,7 +378,7 @@ class CameraItof : public aditof::Camera {
         uint64_t depthFrames = 0;
         uint64_t dropped = 0; // depth frames without an RGB pair
         uint32_t consecutiveDrops = 0;
-        uint64_t skipped = 0; // RGB frames whose depth frame was lost
+        uint64_t skipped = 0;       // RGB frames whose depth frame was lost
         uint64_t fusionPartner = 0; // RGB frames of a fused pair's other half
         bool paired = false;        // At least one pair since start()
         std::chrono::steady_clock::time_point started;

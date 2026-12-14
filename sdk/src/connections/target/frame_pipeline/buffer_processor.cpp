@@ -562,8 +562,8 @@ aditof::Status BufferProcessor::setProcessorProperties(
         m_tofiConfig = nullptr;
     }
 
-    return createModeTofiContext(iniFile, iniFileLength, calData,
-                                 calDataLength, mode, ispEnabled, m_tofiConfig,
+    return createModeTofiContext(iniFile, iniFileLength, calData, calDataLength,
+                                 mode, ispEnabled, m_tofiConfig,
                                  m_tofiComputeContext);
 }
 
@@ -575,7 +575,7 @@ aditof::Status BufferProcessor::setProcessorProperties(
  * to InitTofiConfig_isp(), instead of adding new parameters just for these.
  */
 bool BufferProcessor::parseIniBoolFlag(uint8_t *iniFile, uint16_t iniFileLength,
-                                      const char *key, bool defaultValue) {
+                                       const char *key, bool defaultValue) {
     if (iniFile == nullptr || iniFileLength == 0) {
         return defaultValue;
     }
@@ -622,8 +622,8 @@ aditof::Status BufferProcessor::createModeTofiContext(
         // For ISP mode, calData is already parsed TofiXYZDealiasData (not raw CCB)
         if (calData == nullptr ||
             calDataLength < sizeof(TofiXYZDealiasData) * 10) {
-            LOG(ERROR) << "Invalid XYZ dealias data size for ISP mode "
-                       << mode << ": " << calDataLength << " (expected "
+            LOG(ERROR) << "Invalid XYZ dealias data size for ISP mode " << mode
+                       << ": " << calDataLength << " (expected "
                        << sizeof(TofiXYZDealiasData) * 10 << ")";
             return aditof::Status::GENERIC_ERROR;
         }
@@ -642,8 +642,8 @@ aditof::Status BufferProcessor::createModeTofiContext(
                 return aditof::Status::GENERIC_ERROR;
             }
             try {
-                outConfig = InitTofiConfig_isp(
-                    &depth_ini, p0_mode, &status, localDealiasData);
+                outConfig = InitTofiConfig_isp(&depth_ini, p0_mode, &status,
+                                               localDealiasData);
             } catch (...) {
                 LOG(ERROR)
                     << "Failed to initialize the Config for mode " << mode
@@ -699,7 +699,7 @@ aditof::Status BufferProcessor::createModeTofiContext(
             try {
                 // Use CCB mode instead of requested mode to avoid crash
                 outConfig = InitTofiConfig(&calDataStruct, NULL, &depth_ini,
-                                          ccb_mode, &status);
+                                           ccb_mode, &status);
             } catch (...) {
                 LOG(ERROR)
                     << "Failed to initialize the Config for mode " << mode
@@ -744,7 +744,7 @@ aditof::Status BufferProcessor::createModeTofiContext(
  * threads (if running) for the duration of the resize.
  */
 aditof::Status BufferProcessor::growSharedBufferPools(uint32_t newRawSize,
-                                                       uint32_t newTofiSize) {
+                                                      uint32_t newTofiSize) {
     bool wasRunning = !stopThreadsFlag.load(std::memory_order_acquire);
     if (wasRunning) {
         stopThreads();
@@ -881,7 +881,8 @@ aditof::Status BufferProcessor::setAlternateModeConfiguration(
 
     // Grow shared buffer pools before swapping in the new config, so the
     // capture/process threads never see a config bigger than the buffers.
-    uint32_t maxRawSize = std::max(m_rawFrameBufferSize, cfg.rawFrameBufferSize);
+    uint32_t maxRawSize =
+        std::max(m_rawFrameBufferSize, cfg.rawFrameBufferSize);
     uint32_t maxTofiSize = std::max(m_tofiBufferSize, cfg.tofiBufferSize);
     if (maxRawSize > m_rawFrameBufferSize || maxTofiSize > m_tofiBufferSize) {
         aditof::Status status = growSharedBufferPools(maxRawSize, maxTofiSize);
@@ -921,11 +922,10 @@ aditof::Status BufferProcessor::setAlternateModeConfiguration(
               << cfg.outputFrameHeight << ", rawBypass=" << cfg.isRawBypass
               << "), pattern=" << (int)repeatPrimary << "/"
               << (int)repeatAlternate << ", driver " << cfg.driverFrameWidth
-              << "x" << cfg.driverFrameHeight
-              << " B (primary " << m_driverFrameWidth << "x"
-              << m_driverFrameHeight << " B), bits D/AB/C "
-              << (int)cfg.bitsInDepth << "/" << (int)cfg.bitsInAB << "/"
-              << (int)cfg.bitsInConf;
+              << "x" << cfg.driverFrameHeight << " B (primary "
+              << m_driverFrameWidth << "x" << m_driverFrameHeight
+              << " B), bits D/AB/C " << (int)cfg.bitsInDepth << "/"
+              << (int)cfg.bitsInAB << "/" << (int)cfg.bitsInConf;
 
     return aditof::Status::OK;
 }
@@ -983,8 +983,8 @@ void BufferProcessor::recyclePendingFusionFrames() {
  */
 uint8_t BufferProcessor::getLastDeliveredModeNumber() const {
     return m_lastFrameWasAlternate.load(std::memory_order_acquire)
-              ? m_altConfig.modeNumber
-              : m_currentModeNumber;
+               ? m_altConfig.modeNumber
+               : m_currentModeNumber;
 }
 
 /**
@@ -1194,9 +1194,8 @@ void BufferProcessor::captureFrameThread() {
         // captured frame keeps this in sync.
         if (m_dmsActive.load(std::memory_order_acquire) &&
             !m_dmsPattern.empty()) {
-            size_t idx =
-                m_dmsPos.fetch_add(1, std::memory_order_acq_rel) %
-                m_dmsPattern.size();
+            size_t idx = m_dmsPos.fetch_add(1, std::memory_order_acq_rel) %
+                         m_dmsPattern.size();
             v4l2_frame.isAlternate = m_dmsPattern[idx];
         }
 
@@ -1259,18 +1258,16 @@ void BufferProcessor::processThread() {
         // fused output. Only Camera::setModeFusion() builds the contexts with
         // modeFusionEnabled=1; otherwise each mode's frames are delivered
         // separately.
-        const bool fusionActive =
-            m_dmsActive.load(std::memory_order_acquire) && m_altConfigValid &&
-            m_modeFusionEnabled;
+        const bool fusionActive = m_dmsActive.load(std::memory_order_acquire) &&
+                                  m_altConfigValid && m_modeFusionEnabled;
         if (fusionActive) {
             // Sort this frame into the primary/alternate pending slot by its
             // ISP-embedded imagerMode rather than the DMS counter tag, so a
             // dropped or phase-shifted frame can never pair an SR with an SR
             // (or swap the LR/SR concatenation order). Fall back to the
             // counter tag only if the embedded mode is unreadable/unexpected.
-            uint8_t frameMode =
-                readRawFrameImagerMode(process_frame.data.get(),
-                                       process_frame.size);
+            uint8_t frameMode = readRawFrameImagerMode(process_frame.data.get(),
+                                                       process_frame.size);
             bool frameIsAlternate;
             if (frameMode == m_altConfig.modeNumber) {
                 frameIsAlternate = true;
@@ -1304,9 +1301,8 @@ void BufferProcessor::processThread() {
             // adjacent a sensor frame was dropped and the halves belong to
             // different cycles; discard the older (stale) half, keep the newer,
             // and wait for its true counterpart instead of fusing a mismatch.
-            const uint32_t primaryFn =
-                readRawFrameNumber(m_pendingPrimaryRaw.get(),
-                                   m_pendingPrimarySize);
+            const uint32_t primaryFn = readRawFrameNumber(
+                m_pendingPrimaryRaw.get(), m_pendingPrimarySize);
             const uint32_t altFn =
                 readRawFrameNumber(m_pendingAltRaw.get(), m_pendingAltSize);
             if (primaryFn != 0xFFFFFFFFu && altFn != 0xFFFFFFFFu) {
@@ -1325,8 +1321,9 @@ void BufferProcessor::processThread() {
                         m_pendingAltSize = 0;
                     }
                     LOG(WARNING) << "processThread: DMS pair not adjacent "
-                                    "(primary fn=" << primaryFn << ", alt fn="
-                                 << altFn << "); dropped stale frame, re-syncing";
+                                    "(primary fn="
+                                 << primaryFn << ", alt fn=" << altFn
+                                 << "); dropped stale frame, re-syncing";
                     continue; // wait for the adjacent counterpart
                 }
             }
@@ -1446,7 +1443,8 @@ void BufferProcessor::processThread() {
         // time, otherwise the primary setMode()-active config (unchanged
         // behavior when no alternate mode is registered).
         const bool isAlt = process_frame.isAlternate && m_altConfigValid;
-        const bool rawBypass = isAlt ? m_altConfig.isRawBypass : m_isRawBypassMode;
+        const bool rawBypass =
+            isAlt ? m_altConfig.isRawBypass : m_isRawBypassMode;
         const uint32_t rawMaxBufSize =
             isAlt ? m_altConfig.rawFrameBufferSize : m_rawFrameBufferSize;
         const uint32_t tofiBufSize =
@@ -1562,8 +1560,7 @@ void BufferProcessor::processThread() {
 
             // Set AB pointer only if AB is allocated
             if (allocatedAfterDepth > 0) {
-                computeCtx->p_ab_frame =
-                    tofi_compute_io_buff.get() + numPixels;
+                computeCtx->p_ab_frame = tofi_compute_io_buff.get() + numPixels;
 
                 // Calculate remaining space after AB (for confidence)
                 // AB can be either numPixels or numPixels/2 depending on 8-bit vs 16-bit
@@ -1573,9 +1570,8 @@ void BufferProcessor::processThread() {
 
                 // Set confidence pointer only if confidence is allocated
                 if (allocatedAfterAB > 0) {
-                    computeCtx->p_conf_frame =
-                        reinterpret_cast<float *>(tofi_compute_io_buff.get() +
-                                                  numPixels + abSize);
+                    computeCtx->p_conf_frame = reinterpret_cast<float *>(
+                        tofi_compute_io_buff.get() + numPixels + abSize);
                 } else {
                     // No confidence allocated - point to a safe dummy location or keep original
                     computeCtx->p_conf_frame = tempConfFrame;
@@ -1593,9 +1589,9 @@ void BufferProcessor::processThread() {
             //   D=16, AB=16, conf=8 → 1024×1024×5   = 5,242,880  (strips 3072+1024)
             //   D=16, AB=12, conf=8 → 1024×1024×4.5 = 4,718,592  (no Pulsatrix padding)
             //   D=16, AB=8,  conf=8 → 1024×1024×4   = 4,194,304  (strips 3072+2048)
-            const size_t tofiPayloadBytes =
-                static_cast<size_t>(outW) * outH *
-                (bitsDepth + bitsAB + bitsConf) / 8u;
+            const size_t tofiPayloadBytes = static_cast<size_t>(outW) * outH *
+                                            (bitsDepth + bitsAB + bitsConf) /
+                                            8u;
 
             // During DMS the V4L2 buffer keeps the PRIMARY mode's line stride,
             // so an alternate (smaller) mode's lines sit at the start of each
@@ -1606,9 +1602,8 @@ void BufferProcessor::processThread() {
             std::vector<uint8_t> destridedRaw;
             uint8_t *tofiInput = process_frame.data.get();
             if (isAlt && !process_frame.skipRawBufferRecycle) {
-                const size_t dstStride =
-                    static_cast<size_t>(outW) *
-                    (bitsDepth + bitsAB + bitsConf) / 8u;
+                const size_t dstStride = static_cast<size_t>(outW) *
+                                         (bitsDepth + bitsAB + bitsConf) / 8u;
                 const size_t srcStride =
                     static_cast<size_t>(m_outputFrameWidth) *
                     (m_bitsInDepth + m_bitsInAB + m_bitsInConf) / 8u;
@@ -1633,8 +1628,8 @@ void BufferProcessor::processThread() {
                 process_frame.size = tofiPayloadBytes;
             }
 
-            uint32_t ret = TofiCompute(
-                reinterpret_cast<uint16_t *>(tofiInput), computeCtx, NULL);
+            uint32_t ret = TofiCompute(reinterpret_cast<uint16_t *>(tofiInput),
+                                       computeCtx, NULL);
             if (ret != ADI_TOFI_SUCCESS) {
                 LOG(ERROR) << "processThread: TofiCompute failed with code: "
                            << ret;
@@ -1670,8 +1665,8 @@ void BufferProcessor::processThread() {
                    METADATA_SIZE);
 
             rotateEntireToFiBuffer(
-                tofi_compute_io_buff.get(), m_rotationOutputBuffer.get(),
-                outW, outH, tofiBufSize,
+                tofi_compute_io_buff.get(), m_rotationOutputBuffer.get(), outW,
+                outH, tofiBufSize,
                 aditof::platform::Platform::getInstance().isToFRotationCCW());
             std::swap(tofi_compute_io_buff, m_rotationOutputBuffer);
 
@@ -1724,9 +1719,9 @@ aditof::Status BufferProcessor::processBuffer(uint16_t *buffer) {
             if (buffer && tof_processed_frame.tofiBuffer &&
                 tof_processed_frame.size > 0) {
 
-                m_lastFrameWasAlternate.store(
-                    tof_processed_frame.isAlternate && m_altConfigValid,
-                    std::memory_order_release);
+                m_lastFrameWasAlternate.store(tof_processed_frame.isAlternate &&
+                                                  m_altConfigValid,
+                                              std::memory_order_release);
 
                 memcpy(buffer, tof_processed_frame.tofiBuffer.get(),
                        tof_processed_frame.size * sizeof(uint16_t));
@@ -2379,10 +2374,12 @@ aditof::Status BufferProcessor::writeFrameLocked(uint8_t *buffer,
  *         Status::INVALID_ARGUMENT if rgbImage is null or rgbStride is
  *         shorter than a row, Status::GENERIC_ERROR on I/O error
  */
-aditof::Status BufferProcessor::writeRgbRecord(
-    uint32_t frameNumber, uint32_t width, uint32_t height,
-    const uint8_t *rgbImage, uint32_t rgbWidth, uint32_t rgbHeight,
-    uint32_t rgbStride) {
+aditof::Status BufferProcessor::writeRgbRecord(uint32_t frameNumber,
+                                               uint32_t width, uint32_t height,
+                                               const uint8_t *rgbImage,
+                                               uint32_t rgbWidth,
+                                               uint32_t rgbHeight,
+                                               uint32_t rgbStride) {
     std::lock_guard<std::mutex> lock(m_recordMutex);
     if (m_state != ST_RECORD || !m_stream_file_out.is_open()) {
         return aditof::Status::UNAVAILABLE;
@@ -2407,10 +2404,10 @@ aditof::Status BufferProcessor::writeRgbRecord(
         m_stream_file_out.write(reinterpret_cast<const char *>(header),
                                 sizeof(header));
         for (uint32_t row = 0; row < rgbHeight; ++row) {
-            m_stream_file_out.write(
-                reinterpret_cast<const char *>(rgbImage) +
-                    static_cast<std::size_t>(row) * rgbStride,
-                rgbRowBytes);
+            m_stream_file_out.write(reinterpret_cast<const char *>(rgbImage) +
+                                        static_cast<std::size_t>(row) *
+                                            rgbStride,
+                                    rgbRowBytes);
         }
         return aditof::Status::OK;
     } catch (const std::ofstream::failure &e) {

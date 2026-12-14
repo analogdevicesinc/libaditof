@@ -190,11 +190,11 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
     void stopThreads() override;
 
     aditof::Status setAlternateModeConfiguration(
-        uint8_t modeNumber, int frameWidth, int frameHeight,
-        int widthInBytes, int heightInBytes, uint8_t bitsInAB,
-        uint8_t bitsInConf, uint8_t bitsInDepth, bool isRawBypass,
-        bool ispEnabled, uint8_t *iniFile, uint16_t iniFileLength,
-        uint8_t *calData, uint32_t calDataLength, uint8_t repeatPrimary,
+        uint8_t modeNumber, int frameWidth, int frameHeight, int widthInBytes,
+        int heightInBytes, uint8_t bitsInAB, uint8_t bitsInConf,
+        uint8_t bitsInDepth, bool isRawBypass, bool ispEnabled,
+        uint8_t *iniFile, uint16_t iniFileLength, uint8_t *calData,
+        uint32_t calDataLength, uint8_t repeatPrimary,
         uint8_t repeatAlternate) override;
     aditof::Status clearAlternateModeConfiguration() override;
     uint8_t getLastDeliveredModeNumber() const override;
@@ -214,13 +214,11 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
      * @param pInputBuffer Receives the concatenated SR+LR buffer
      * @return Status::OK on success, Status::INVALID_ARGUMENT on bad input
      */
-    static aditof::Status
-    buildSRLRFusedBuffer(const uint8_t *srData, uint32_t srWidth,
-                        uint32_t srHeight, const uint8_t *lrData,
-                        uint32_t lrWidth, uint32_t lrHeight,
-                        uint8_t bitsInDepth, uint8_t bitsInAB,
-                        uint8_t bitsInConf, bool isSRFrameFirst,
-                        std::vector<uint8_t> &pInputBuffer);
+    static aditof::Status buildSRLRFusedBuffer(
+        const uint8_t *srData, uint32_t srWidth, uint32_t srHeight,
+        const uint8_t *lrData, uint32_t lrWidth, uint32_t lrHeight,
+        uint8_t bitsInDepth, uint8_t bitsInAB, uint8_t bitsInConf,
+        bool isSRFrameFirst, std::vector<uint8_t> &pInputBuffer);
 
 #ifdef HAS_RGB_CAMERA
     // RGB sensor management
@@ -288,14 +286,12 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
 
     // Alternate-mode (Dynamic Mode Switching) support
     struct AltModeConfig;
-    aditof::Status createModeTofiContext(uint8_t *iniFile,
-                                         uint16_t iniFileLength,
-                                         uint8_t *calData,
-                                         uint32_t calDataLength, uint16_t mode,
-                                         bool ispEnabled, TofiConfig *&outConfig,
-                                         TofiComputeContext *&outContext);
+    aditof::Status createModeTofiContext(
+        uint8_t *iniFile, uint16_t iniFileLength, uint8_t *calData,
+        uint32_t calDataLength, uint16_t mode, bool ispEnabled,
+        TofiConfig *&outConfig, TofiComputeContext *&outContext);
     aditof::Status growSharedBufferPools(uint32_t newRawSize,
-                                        uint32_t newTofiSize);
+                                         uint32_t newTofiSize);
 
   private:
     bool m_vidPropSet;
@@ -412,8 +408,9 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
         false; // When true, raw bypass uses TofiCompute
     bool
         m_needsRotation; // When true, rotate frames 90 degrees clockwise (for ADTF3080)
-    bool m_modeFusionEnabled = false; ///< parsed from the primary mode's ini blob
-    bool m_isSRFrameFirst = false;    ///< parsed from the primary mode's ini blob
+    bool m_modeFusionEnabled =
+        false;                     ///< parsed from the primary mode's ini blob
+    bool m_isSRFrameFirst = false; ///< parsed from the primary mode's ini blob
     bool m_twoLrFramesFusionEnabled =
         false; ///< parsed from the primary mode's ini blob
 
@@ -439,7 +436,7 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
     size_t m_pendingAltSize = 0;
 
     static bool parseIniBoolFlag(uint8_t *iniFile, uint16_t iniFileLength,
-                                const char *key, bool defaultValue);
+                                 const char *key, bool defaultValue);
     void recyclePendingFusionFrames();
 
   public:

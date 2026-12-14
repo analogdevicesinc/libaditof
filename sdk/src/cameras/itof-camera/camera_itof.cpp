@@ -83,17 +83,14 @@ static const char *rgbdCalibrationFileOverride() {
 }
 
 // Logs both fusion modes' ini parameters in the same format setMode() uses.
-static void
-logFusionParams(int firstMode,
-                const std::map<std::string, std::string> &firstParams,
-                int secondMode,
-                const std::map<std::string, std::string> &secondParams) {
+static void logFusionParams(
+    int firstMode, const std::map<std::string, std::string> &firstParams,
+    int secondMode, const std::map<std::string, std::string> &secondParams) {
     LOG(INFO) << "Using the following configuration parameters for mode "
                  "fusion "
               << firstMode << " + " << secondMode;
-    for (const auto &entry :
-         {std::make_pair(firstMode, &firstParams),
-          std::make_pair(secondMode, &secondParams)}) {
+    for (const auto &entry : {std::make_pair(firstMode, &firstParams),
+                              std::make_pair(secondMode, &secondParams)}) {
         LOG(INFO) << "";
         LOG(INFO) << "Mode " << entry.first << ":";
         for (const auto &param : *entry.second) {
@@ -115,8 +112,7 @@ static const char *fusionMethodName(aditof::ModeFusionMethod method) {
     }
 }
 
-static const char *
-lensScatterBackendName(aditof::LensScatterBackend backend) {
+static const char *lensScatterBackendName(aditof::LensScatterBackend backend) {
     switch (backend) {
     case aditof::LensScatterBackend::Neon:
         return "NEON (CPU)";
@@ -865,15 +861,15 @@ aditof::Status CameraItof::setMode(const uint8_t &mode) {
         // Platforms where it is mounted that way (GMSL3) default to on; a
         // loaded camera JSON that sets rgbRotate180 decides otherwise.
         auto rotate180It = iniKeyValPairs.find("rgbRotate180");
-        const bool iniRotate180 = rotate180It != iniKeyValPairs.end() &&
-                                  rotate180It->second == "1";
+        const bool iniRotate180 =
+            rotate180It != iniKeyValPairs.end() && rotate180It->second == "1";
         const bool jsonSetsRotate180 =
             m_userJsonLoaded && rotate180It != iniKeyValPairs.end();
         const bool rgbRotate180 =
-            jsonSetsRotate180 ? iniRotate180
-                              : (iniRotate180 ||
-                                 aditof::platform::Platform::getInstance()
-                                     .rgbRotate180ByDefault());
+            jsonSetsRotate180
+                ? iniRotate180
+                : (iniRotate180 || aditof::platform::Platform::getInstance()
+                                       .rgbRotate180ByDefault());
         // Where the pipeline turns the RGB frames upright, the fusion sees the
         // calibrated orientation.
         const bool rgbRotatedUpright =
@@ -1789,10 +1785,9 @@ void CameraItof::recordRgb(aditof::Frame *frame,
     if (!recordable || frame->getMetadataStruct(meta) != Status::OK) {
         return;
     }
-    recordable->writeRgbRecord(meta.frameNumber, m_details.frameType.width,
-                               m_details.frameType.height, rgbFrame.data.data(),
-                               rgbFrame.width, rgbFrame.height,
-                               rgbFrame.stride);
+    recordable->writeRgbRecord(
+        meta.frameNumber, m_details.frameType.width, m_details.frameType.height,
+        rgbFrame.data.data(), rgbFrame.width, rgbFrame.height, rgbFrame.stride);
 }
 
 void CameraItof::applyRecordedRgb(aditof::Frame *frame) {
@@ -2151,8 +2146,9 @@ aditof::Status CameraItof::readRGBDCalibrationFromChip(uint8_t data[160]) {
         TofiXYZDealiasData modeData;
         if (!file.read(reinterpret_cast<char *>(raw + kTofBytes), kFileBytes) ||
             file.peek() != std::char_traits<char>::eof()) {
-            LOG(ERROR) << "ADITOF_RGBD_CALIBRATION_FILE " << path << " is not a "
-                       << kFileBytes << "-byte RGBD calibration blob";
+            LOG(ERROR) << "ADITOF_RGBD_CALIBRATION_FILE " << path
+                       << " is not a " << kFileBytes
+                       << "-byte RGBD calibration blob";
             return Status::INVALID_ARGUMENT;
         }
         if (m_calibrationMgr->getXYZDealiasData(m_modeDetailsCache.modeNumber,
@@ -3510,10 +3506,10 @@ aditof::Status CameraItof::adsds3500setDynamicModeSwitchingSequence(
     // starting from the currently active mode) so requestFrame() can tell a
     // genuinely corrupted embedded imagerMode from a correctly-alternating
     // one.
-    m_dmsAlternateMode = (sequence.size() == 2 &&
-                         sequence[0].first == m_details.mode)
-                            ? sequence[1].first
-                            : 0xFF;
+    m_dmsAlternateMode =
+        (sequence.size() == 2 && sequence[0].first == m_details.mode)
+            ? sequence[1].first
+            : 0xFF;
 
     if (m_fusionRequested) {
         Status fusionStatus = configureModeFusion(sequence);
@@ -3584,11 +3580,10 @@ aditof::Status CameraItof::configureModeFusion(
     }
 
     auto findMode = [this](uint8_t m) {
-        return std::find_if(m_availableSensorModeDetails.begin(),
-                            m_availableSensorModeDetails.end(),
-                            [m](const DepthSensorModeDetails &d) {
-                                return d.modeNumber == m;
-                            });
+        return std::find_if(
+            m_availableSensorModeDetails.begin(),
+            m_availableSensorModeDetails.end(),
+            [m](const DepthSensorModeDetails &d) { return d.modeNumber == m; });
     };
     auto primIt = findMode(primaryMode);
     auto altIt = findMode(alternateMode);
@@ -3670,8 +3665,8 @@ aditof::Status CameraItof::configureModeFusion(
         const std::string &rawCCB = m_calibrationMgr->getRawCCBData();
         status = m_depthSensor->enableDynamicModeSwitchingSupport(
             alternateMode, (uint8_t *)altIni.c_str(), altIni.size(),
-            (uint8_t *)rawCCB.c_str(), rawCCB.size(), false,
-            sequence[0].second, sequence[1].second);
+            (uint8_t *)rawCCB.c_str(), rawCCB.size(), false, sequence[0].second,
+            sequence[1].second);
     }
 
     if (status != Status::OK) {
@@ -4074,8 +4069,8 @@ aditof::Status CameraItof::setRgbRotate180(bool enable) {
     const std::string value = enable ? "1" : "0";
     for (const auto &details : m_availableSensorModeDetails) {
         std::map<std::string, std::string> standard;
-        if (m_config->getStandardParamsForMode(details.modeNumber,
-                                               standard) != Status::OK) {
+        if (m_config->getStandardParamsForMode(details.modeNumber, standard) !=
+            Status::OK) {
             continue;
         }
         standard["rgbRotate180"] = value;
@@ -4179,10 +4174,9 @@ void CameraItof::separateAlgorithmParams() {
 bool CameraItof::isShortRangeSensorMode(uint8_t mode) const {
     for (const auto &d : m_availableSensorModeDetails) {
         if (d.modeNumber == mode) {
-            return !d.isPCM &&
-                   aditof::isShortRangeMode(m_imagerType, mode,
-                                            d.numberOfFrequencies,
-                                            d.processModeFlag);
+            return !d.isPCM && aditof::isShortRangeMode(m_imagerType, mode,
+                                                        d.numberOfFrequencies,
+                                                        d.processModeFlag);
         }
     }
     return false;
@@ -4191,10 +4185,9 @@ bool CameraItof::isShortRangeSensorMode(uint8_t mode) const {
 bool CameraItof::isLongRangeSensorMode(uint8_t mode) const {
     for (const auto &d : m_availableSensorModeDetails) {
         if (d.modeNumber == mode) {
-            return !d.isPCM &&
-                   aditof::isLongRangeMode(m_imagerType, mode,
-                                           d.numberOfFrequencies,
-                                           d.processModeFlag);
+            return !d.isPCM && aditof::isLongRangeMode(m_imagerType, mode,
+                                                       d.numberOfFrequencies,
+                                                       d.processModeFlag);
         }
     }
     return false;
@@ -4296,12 +4289,14 @@ aditof::Status CameraItof::getModeFusionPartners(
     if (method == ModeFusionMethod::None) {
         return Status::INVALID_ARGUMENT;
     }
-    auto modeIt = std::find_if(
-        m_availableSensorModeDetails.begin(),
-        m_availableSensorModeDetails.end(),
-        [mode](const DepthSensorModeDetails &d) { return d.modeNumber == mode; });
+    auto modeIt = std::find_if(m_availableSensorModeDetails.begin(),
+                               m_availableSensorModeDetails.end(),
+                               [mode](const DepthSensorModeDetails &d) {
+                                   return d.modeNumber == mode;
+                               });
     if (modeIt == m_availableSensorModeDetails.end()) {
-        LOG(ERROR) << "Mode " << (int)mode << " is not available on this camera";
+        LOG(ERROR) << "Mode " << (int)mode
+                   << " is not available on this camera";
         return Status::INVALID_ARGUMENT;
     }
     if (method == ModeFusionMethod::LrInvalidation) {
@@ -4320,8 +4315,7 @@ aditof::Status CameraItof::getModeFusionPartners(
         const bool partner =
             (method == ModeFusionMethod::SrLr)
                 ? ((modeIsSR && isLR) || (modeIsLR && isSR))
-                : (method == ModeFusionMethod::TwoLrFrames && modeIsLR &&
-                   isLR);
+                : (method == ModeFusionMethod::TwoLrFrames && modeIsLR && isLR);
         if (partner) {
             partners.emplace(d.modeNumber,
                              std::to_string(d.baseResolutionWidth) + "x" +

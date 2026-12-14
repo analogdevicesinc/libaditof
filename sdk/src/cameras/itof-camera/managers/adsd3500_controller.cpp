@@ -243,8 +243,8 @@ Status Adsd3500Controller::setRgbFsyncOutput(uint16_t highTimeUs) {
     if (status != Status::OK) {
         return status;
     }
-    return m_adsd3500Hardware->adsd3500_write_cmd(
-        ADSD3500_REG_RGB_FSYNC_CONFIG, 0x0003);
+    return m_adsd3500Hardware->adsd3500_write_cmd(ADSD3500_REG_RGB_FSYNC_CONFIG,
+                                                  0x0003);
 }
 
 // ========== VCSEL Timing ==========
@@ -428,8 +428,8 @@ Status Adsd3500Controller::setDynamicModeSwitchingSequence(
         size_t regIndex = i / 4;
         unsigned int shift = static_cast<unsigned int>((i % 4) * 4);
         modeSeqReg[regIndex] &= ~(static_cast<uint16_t>(0xF) << shift);
-        modeSeqReg[regIndex] |=
-            static_cast<uint16_t>(sequence[i].first & 0xF) << shift;
+        modeSeqReg[regIndex] |= static_cast<uint16_t>(sequence[i].first & 0xF)
+                                << shift;
         repeatCountReg[regIndex] |=
             static_cast<uint16_t>(sequence[i].second & 0xF) << shift;
     }

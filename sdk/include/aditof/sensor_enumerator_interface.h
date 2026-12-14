@@ -89,8 +89,8 @@ class SensorEnumeratorInterface {
      * @param[out] devicePath - path to RGB device (e.g., "/dev/video0")
      * @return Status
      */
-    virtual aditof::Status getRGBSensorStatus(bool &isAvailable,
-                                               std::string &devicePath) const = 0;
+    virtual aditof::Status
+    getRGBSensorStatus(bool &isAvailable, std::string &devicePath) const = 0;
 };
 
 } // namespace aditof

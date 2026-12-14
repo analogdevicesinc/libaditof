@@ -103,8 +103,9 @@ OfflineSensorEnumerator::getSdVersion(std::string &sdVersion) const {
     return aditof::Status::UNAVAILABLE;
 }
 
-aditof::Status OfflineSensorEnumerator::getRGBSensorStatus(
-    bool &isAvailable, std::string &devicePath) const {
+aditof::Status
+OfflineSensorEnumerator::getRGBSensorStatus(bool &isAvailable,
+                                            std::string &devicePath) const {
     // Offline mode: no hardware RGB sensor
     isAvailable = false;
     devicePath = "";

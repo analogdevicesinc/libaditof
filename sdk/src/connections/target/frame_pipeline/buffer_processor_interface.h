@@ -192,11 +192,11 @@ class BufferProcessorInterface {
      * @return Status::OK on success
      */
     virtual Status setAlternateModeConfiguration(
-        uint8_t modeNumber, int frameWidth, int frameHeight,
-        int widthInBytes, int heightInBytes, uint8_t bitsInAB,
-        uint8_t bitsInConf, uint8_t bitsInDepth, bool isRawBypass,
-        bool ispEnabled, uint8_t *iniFile, uint16_t iniFileLength,
-        uint8_t *calData, uint32_t calDataLength, uint8_t repeatPrimary,
+        uint8_t modeNumber, int frameWidth, int frameHeight, int widthInBytes,
+        int heightInBytes, uint8_t bitsInAB, uint8_t bitsInConf,
+        uint8_t bitsInDepth, bool isRawBypass, bool ispEnabled,
+        uint8_t *iniFile, uint16_t iniFileLength, uint8_t *calData,
+        uint32_t calDataLength, uint8_t repeatPrimary,
         uint8_t repeatAlternate) = 0;
 
     /**

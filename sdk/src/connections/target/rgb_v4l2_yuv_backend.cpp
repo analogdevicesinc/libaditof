@@ -130,9 +130,8 @@ bool RGBV4L2YuvBackend::initialize(RGBSensorConfig &config) {
     if (!fromFourcc(fmt.fmt.pix.pixelformat, format) || width == 0 ||
         height == 0 || bytesPerLine < width * 2 ||
         bytesPerLine < GW5_ANCILLARY_DATA_SIZE) {
-        LOG(ERROR) << "V4L2 YUV: driver did not accept YUV422 (" << width
-                   << "x" << height << ", " << bytesPerLine
-                   << " bytes per line)";
+        LOG(ERROR) << "V4L2 YUV: driver did not accept YUV422 (" << width << "x"
+                   << height << ", " << bytesPerLine << " bytes per line)";
         closeDevice();
         return false;
     }
@@ -328,9 +327,8 @@ bool RGBV4L2YuvBackend::getFrame(RGBFrame &frame, uint32_t timeoutMs) {
     if (buf.index >= m_buffers.size() || (buf.flags & V4L2_BUF_FLAG_ERROR) ||
         buf.bytesused < m_minFrameBytes) {
         ++m_badFrames;
-        LOG(WARNING) << "V4L2 YUV: bad frame (flags 0x" << std::hex
-                     << buf.flags << std::dec << ", " << buf.bytesused
-                     << " bytes), skipped";
+        LOG(WARNING) << "V4L2 YUV: bad frame (flags 0x" << std::hex << buf.flags
+                     << std::dec << ", " << buf.bytesused << " bytes), skipped";
         requeueBuffer(buf);
         return false;
     }
@@ -392,8 +390,7 @@ bool RGBV4L2YuvBackend::getFrame(RGBFrame &frame, uint32_t timeoutMs) {
 std::string RGBV4L2YuvBackend::getStatistics() const {
     std::ostringstream stats;
     stats << "Backend: V4L2 YUV422 (" << formatName(m_format) << ")\n";
-    stats << "Resolution: " << m_config.width << "x" << m_config.height
-          << "\n";
+    stats << "Resolution: " << m_config.width << "x" << m_config.height << "\n";
     stats << "Frames: " << m_frameCount.load() << "\n";
     stats << "Missed (sequence gaps): " << m_missedFrames.load() << "\n";
     stats << "Bad frames: " << m_badFrames.load() << "\n";
