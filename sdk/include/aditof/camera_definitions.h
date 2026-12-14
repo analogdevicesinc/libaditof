@@ -214,11 +214,30 @@ inline bool isAdtf3066ShortRangeMode(uint8_t mode) {
 }
 
 /**
- * @brief Whether a mode is a long-range (LR) mode. ADTF3066: modes 7, 8;
- * other imagers: 3 or more frequencies.
+ * @enum CcbProcessMode
+ * @brief ProcessModeFlag values of the CCB mode map table.
+ */
+enum CcbProcessMode : uint8_t {
+    CCB_PROCESS_MODE_DEPTH = 0,
+    CCB_PROCESS_MODE_PASS_THROUGH = 1,
+    CCB_PROCESS_MODE_PCM_PREPENDED = 2,
+    CCB_PROCESS_MODE_PCM_APPENDED = 3,
+    CCB_PROCESS_MODE_DEPTH_SR = 10,
+    CCB_PROCESS_MODE_DEPTH_LR = 11,
+};
+
+/**
+ * @brief Whether a mode is a long-range (LR) mode. A CCB ProcessModeFlag of
+ * depth SR/LR decides; otherwise ADTF3066: modes 7, 8; other imagers: 3 or
+ * more frequencies.
  */
 inline bool isLongRangeMode(ImagerType imager, uint8_t mode,
-                            uint8_t numberOfFrequencies) {
+                            uint8_t numberOfFrequencies,
+                            uint8_t processModeFlag = 0) {
+    if (processModeFlag == CCB_PROCESS_MODE_DEPTH_SR ||
+        processModeFlag == CCB_PROCESS_MODE_DEPTH_LR) {
+        return processModeFlag == CCB_PROCESS_MODE_DEPTH_LR;
+    }
     if (imager == ImagerType::ADTF3066) {
         return isAdtf3066LongRangeMode(mode);
     }
@@ -226,11 +245,17 @@ inline bool isLongRangeMode(ImagerType imager, uint8_t mode,
 }
 
 /**
- * @brief Whether a mode is a short-range (SR) mode. ADTF3066: modes 0, 1, 3,
- * 6; other imagers: 2 frequencies.
+ * @brief Whether a mode is a short-range (SR) mode. A CCB ProcessModeFlag of
+ * depth SR/LR decides; otherwise ADTF3066: modes 0, 1, 3, 6; other imagers:
+ * 2 frequencies.
  */
 inline bool isShortRangeMode(ImagerType imager, uint8_t mode,
-                             uint8_t numberOfFrequencies) {
+                             uint8_t numberOfFrequencies,
+                             uint8_t processModeFlag = 0) {
+    if (processModeFlag == CCB_PROCESS_MODE_DEPTH_SR ||
+        processModeFlag == CCB_PROCESS_MODE_DEPTH_LR) {
+        return processModeFlag == CCB_PROCESS_MODE_DEPTH_SR;
+    }
     if (imager == ImagerType::ADTF3066) {
         return isAdtf3066ShortRangeMode(mode);
     }

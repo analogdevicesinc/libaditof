@@ -52,16 +52,17 @@ struct CcbMode {
     uint8_t P0Mode;
     uint8_t TempMode;
     uint8_t INIIndex;
-    uint8_t default_mode;
-    uint8_t isPCM;
+    uint8_t preload_P0;
+    uint8_t ProcessModeFlag;
     uint8_t noOfPhases;
     uint8_t noOfCaptures;
-    uint16_t spare4;
+    uint16_t SensorRowsPerMipiPacket;
     uint16_t spare5;
     uint16_t spare6;
     uint16_t spare7;
     uint16_t spare8;
 };
+static_assert(sizeof(CcbMode) == 24, "CcbMode must match CCB mode map entry");
 
 struct IniTableEntry {
     uint8_t INIIndex;
