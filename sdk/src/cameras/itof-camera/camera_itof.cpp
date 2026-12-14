@@ -72,6 +72,8 @@
 #undef NDEBUG
 #include <cassert>
 
+using aditof::RecordingManager;
+
 // TEMPORARY: RGB intrinsics + rgb2tof extrinsics from a file instead of the
 // chip NVM, for modules whose NVM cannot be written yet (GMSL3). The file is
 // the 104-byte blob written by rgbd_nvm_tools/rgbd_json_to_bin.py.
