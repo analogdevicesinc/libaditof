@@ -103,4 +103,6 @@ configure_file(
 )
 
 # Add ADITOF_ON_TARGET compile definition for all target platforms
-add_compile_definitions(ADITOF_ON_TARGET=1)
+if(ON_TARGET)
+    add_compile_definitions(ADITOF_ON_TARGET=1)
+endif()
