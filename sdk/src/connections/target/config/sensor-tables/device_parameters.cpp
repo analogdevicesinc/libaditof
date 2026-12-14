@@ -73,8 +73,7 @@ aditof::Status DeviceParameters::createIniParams(
                           mode.baseResolutionHeight == 512) ||
                          (mode.baseResolutionWidth == 512 &&
                           mode.baseResolutionHeight == 640);
-            iniF.iniKeyValPairs["numMetaDataBytes"] =
-                isVGA ? "2560" : "1280";
+            iniF.iniKeyValPairs["numMetaDataBytes"] = isVGA ? "2560" : "1280";
         }
 
         // The shared parameter sets default to dual; single-ISP chips must not use it.

@@ -1716,16 +1716,15 @@ aditof::Status Adsd3500Sensor::enableDynamicModeSwitchingSupport(
     }
 
     bool skipToFiProcessing = details.isRawBypass && !m_lensScatterEnabled;
-    uint8_t bitsInAB = skipToFiProcessing
-                           ? 0
-                           : (alternateMode < m_bitsInAB.size()
-                                  ? m_bitsInAB[alternateMode]
-                                  : 0);
-    uint8_t bitsInConf = skipToFiProcessing
-                             ? 0
-                             : (alternateMode < m_bitsInConf.size()
-                                    ? m_bitsInConf[alternateMode]
-                                    : 0);
+    uint8_t bitsInAB = skipToFiProcessing ? 0
+                                          : (alternateMode < m_bitsInAB.size()
+                                                 ? m_bitsInAB[alternateMode]
+                                                 : 0);
+    uint8_t bitsInConf =
+        skipToFiProcessing
+            ? 0
+            : (alternateMode < m_bitsInConf.size() ? m_bitsInConf[alternateMode]
+                                                   : 0);
     uint8_t bitsInDepth = (alternateMode < m_bitsInDepth.size())
                               ? m_bitsInDepth[alternateMode]
                               : 16u;
@@ -1751,8 +1750,7 @@ aditof::Status Adsd3500Sensor::disableDynamicModeSwitchingSupport() {
  * tracked internally by the buffer processor rather than parsed from the
  * chip's embedded per-frame metadata.
  */
-aditof::Status
-Adsd3500Sensor::getLastDeliveredFrameMode(uint8_t &mode) {
+aditof::Status Adsd3500Sensor::getLastDeliveredFrameMode(uint8_t &mode) {
     mode = m_bufferProcessor->getLastDeliveredModeNumber();
     return aditof::Status::OK;
 }
@@ -2254,10 +2252,12 @@ aditof::Status Adsd3500Sensor::stopRecording() {
     return processor->stopRecording();
 }
 
-aditof::Status Adsd3500Sensor::writeRgbRecord(
-    uint32_t frameNumber, uint32_t width, uint32_t height,
-    const uint8_t *rgbImage, uint32_t rgbWidth, uint32_t rgbHeight,
-    uint32_t rgbStride) {
+aditof::Status Adsd3500Sensor::writeRgbRecord(uint32_t frameNumber,
+                                              uint32_t width, uint32_t height,
+                                              const uint8_t *rgbImage,
+                                              uint32_t rgbWidth,
+                                              uint32_t rgbHeight,
+                                              uint32_t rgbStride) {
     auto *processor = dynamic_cast<BufferProcessor *>(m_bufferProcessor);
     if (!processor) {
         return aditof::Status::UNAVAILABLE;

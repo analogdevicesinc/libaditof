@@ -92,10 +92,9 @@ bool gpuAvailable() {
         using CuDeviceGetCount = int (*)(int *);
         auto cuInit =
             cuda ? reinterpret_cast<CuInit>(dlsym(cuda, "cuInit")) : nullptr;
-        auto cuDeviceGetCount =
-            cuda ? reinterpret_cast<CuDeviceGetCount>(
-                       dlsym(cuda, "cuDeviceGetCount"))
-                 : nullptr;
+        auto cuDeviceGetCount = cuda ? reinterpret_cast<CuDeviceGetCount>(
+                                           dlsym(cuda, "cuDeviceGetCount"))
+                                     : nullptr;
         int devices = 0;
         const bool ok = cuInit && cuDeviceGetCount && cuInit(0) == 0 &&
                         cuDeviceGetCount(&devices) == 0 && devices > 0;
@@ -255,7 +254,7 @@ int kindFor(DepthAlgorithm algorithm) {
             return Standard;
         case LensScatterBackend::Cuda:
             return has(LensScatter, "InitLensScatterCuda") ? LensScatter
-                                                            : Standard;
+                                                           : Standard;
         default:
             return -1;
         }
