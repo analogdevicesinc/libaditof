@@ -2226,8 +2226,7 @@ aditof::Status Adsd3500Sensor::startRecording(std::string &fileName,
         return Status::UNAVAILABLE;
     }
 
-    processor->startRecording(fileName, parameters, paramSize);
-    return Status::OK;
+    return processor->startRecording(fileName, parameters, paramSize);
 }
 
 /**

@@ -34,7 +34,7 @@ Adsd3500Recorder::Adsd3500Recorder(BufferProcessorInterface *bufferProcessor)
 
 Adsd3500Recorder::~Adsd3500Recorder() = default;
 
-Status Adsd3500Recorder::startRecording(const std::string &fileName,
+Status Adsd3500Recorder::startRecording(std::string &fileName,
                                         uint8_t *parameters,
                                         uint32_t paramSize) {
     if (!m_bufferProcessor) {
@@ -49,8 +49,10 @@ Status Adsd3500Recorder::startRecording(const std::string &fileName,
         return Status::UNAVAILABLE;
     }
 
-    std::string fileNameCopy = fileName;
-    processor->startRecording(fileNameCopy, parameters, paramSize);
+    Status status = processor->startRecording(fileName, parameters, paramSize);
+    if (status != Status::OK) {
+        return status;
+    }
     m_isRecordingActive = true;
 
     LOG(INFO) << "Started recording to: " << fileName;
