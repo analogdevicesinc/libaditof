@@ -270,8 +270,11 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
 
     void captureFrameThread();
     void processThread();
+    // Byte offset in a raw ISP frame of the given metadata header byte, or
+    // SIZE_MAX if the layout cannot carry the header.
+    size_t rawMetadataByteOffset(size_t headerByte) const;
     // Reads the ISP-embedded imagerMode from a raw DMS frame (metadata header
-    // sits at the start of the AB block). Returns 0xFF if unreadable, so the
+    // sits at the start of the AB data). Returns 0xFF if unreadable, so the
     // caller can fall back to the DMS counter tag.
     uint8_t readRawFrameImagerMode(const uint8_t *raw, size_t size) const;
     // Reads the ISP-embedded frameNumber from a raw DMS frame. Returns
@@ -416,6 +419,9 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
     bool m_isSRFrameFirst = false;    ///< parsed from the primary mode's ini blob
     bool m_twoLrFramesFusionEnabled =
         false; ///< parsed from the primary mode's ini blob
+    /// Single-ISP raw frames interleave depth, conf and AB per pixel; dual
+    /// pulsatrix frames carry AB as a separate block after depth + conf.
+    bool m_rawPixelInterleaved = false;
 
     aditof::DepthComputeConfig m_depthComputeConfig;
 

@@ -509,6 +509,10 @@ aditof::Status BufferProcessor::setProcessorProperties(
         parseIniBoolFlag(iniFile, iniFileLength, "IsSRFrameFirst", false);
     m_twoLrFramesFusionEnabled = parseIniBoolFlag(
         iniFile, iniFileLength, "twoLRFramesFusionEnabled", false);
+    m_rawPixelInterleaved =
+        parseIniBoolFlag(iniFile, iniFileLength, "interleavingEnable", false) &&
+        !parseIniBoolFlag(iniFile, iniFileLength, "dualPulsatrixSystemEnabled",
+                          true);
 
     // Log libtofi_compute version once per mode change.
     {
@@ -960,24 +964,43 @@ uint8_t BufferProcessor::getLastDeliveredModeNumber() const {
 }
 
 /**
+ * @function BufferProcessor::rawMetadataByteOffset
+ *
+ * The ISP writes its 128-byte metadata header in place of the first AB
+ * values. With dual pulsatrix, AB is a separate block after the interleaved
+ * depth + confidence data (numPixels * (depthBytes + confBytes)). With a
+ * single ISP, depth, confidence and AB are interleaved per pixel, so header
+ * byte n is byte n % 2 of the AB value of pixel n / 2. Both fused modes
+ * share the primary resolution/bit layout, so the primary config drives the
+ * offset. Returns SIZE_MAX when the header bytes are not byte-aligned.
+ */
+size_t BufferProcessor::rawMetadataByteOffset(size_t headerByte) const {
+    const size_t depthConfBits = m_bitsInDepth + m_bitsInConf;
+    if (m_rawPixelInterleaved) {
+        if (m_bitsInAB != 16 || depthConfBits % 8 != 0) {
+            return SIZE_MAX;
+        }
+        const size_t bytesPerPixel = (depthConfBits + m_bitsInAB) / 8;
+        return (headerByte / 2) * bytesPerPixel + depthConfBits / 8 +
+               headerByte % 2;
+    }
+    const size_t numPixels =
+        static_cast<size_t>(m_outputFrameWidth) * m_outputFrameHeight;
+    return numPixels * (depthConfBits / 8) + headerByte;
+}
+
+/**
  * @function BufferProcessor::readRawFrameImagerMode
  *
- * Reads the ISP-embedded imagerMode byte from a raw DMS frame. The 128-byte
- * metadata header lands at the start of the AB block, i.e. after the depth
- * and confidence blocks (numPixels * (depthBytes + confBytes)); imagerMode
- * sits at byte offset 16 within that header. Both fused modes share the
- * primary resolution/bit layout, so the primary config drives the offset.
- * Returns 0xFF when the computed offset is out of range.
+ * Reads the ISP-embedded imagerMode byte (header byte 16) from a raw DMS
+ * frame. Returns 0xFF when the offset is out of range.
  */
 uint8_t BufferProcessor::readRawFrameImagerMode(const uint8_t *raw,
                                                 size_t size) const {
     if (!raw) {
         return 0xFF;
     }
-    const size_t numPixels =
-        static_cast<size_t>(m_outputFrameWidth) * m_outputFrameHeight;
-    const size_t bytesBeforeAB = (m_bitsInDepth + m_bitsInConf) / 8;
-    const size_t imagerModeOffset = numPixels * bytesBeforeAB + 16;
+    const size_t imagerModeOffset = rawMetadataByteOffset(16);
     if (imagerModeOffset >= size) {
         return 0xFF;
     }
@@ -987,24 +1010,22 @@ uint8_t BufferProcessor::readRawFrameImagerMode(const uint8_t *raw,
 /**
  * @function BufferProcessor::readRawFrameNumber
  *
- * Reads the ISP-embedded 32-bit frameNumber from a raw DMS frame. The
- * metadata header lands at the start of the AB block; frameNumber sits at
- * byte offset 12 within that header. Returns 0xFFFFFFFF when out of range.
+ * Reads the ISP-embedded little-endian 32-bit frameNumber (header bytes
+ * 12-15) from a raw DMS frame. Returns 0xFFFFFFFF when out of range.
  */
 uint32_t BufferProcessor::readRawFrameNumber(const uint8_t *raw,
                                              size_t size) const {
     if (!raw) {
         return 0xFFFFFFFFu;
     }
-    const size_t numPixels =
-        static_cast<size_t>(m_outputFrameWidth) * m_outputFrameHeight;
-    const size_t bytesBeforeAB = (m_bitsInDepth + m_bitsInConf) / 8;
-    const size_t frameNumberOffset = numPixels * bytesBeforeAB + 12;
-    if (frameNumberOffset + sizeof(uint32_t) > size) {
-        return 0xFFFFFFFFu;
+    uint32_t frameNumber = 0;
+    for (size_t i = 0; i < sizeof(uint32_t); ++i) {
+        const size_t offset = rawMetadataByteOffset(12 + i);
+        if (offset >= size) {
+            return 0xFFFFFFFFu;
+        }
+        frameNumber |= static_cast<uint32_t>(raw[offset]) << (8 * i);
     }
-    uint32_t frameNumber;
-    memcpy(&frameNumber, raw + frameNumberOffset, sizeof(uint32_t));
     return frameNumber;
 }
 
