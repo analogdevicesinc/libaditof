@@ -25,6 +25,7 @@
 
 #include <aditof/log.h>
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iomanip>
@@ -46,13 +47,20 @@ std::string jsonValueToString(json_object *val) {
     if (json_object_is_type(val, json_type_string)) {
         return std::string(json_object_get_string(val));
     }
-    std::ostringstream stream;
-    stream << std::fixed << std::setprecision(1) << json_object_get_double(val);
-    std::string value = stream.str();
-    if (value.find(".0") != std::string::npos) {
-        value = std::to_string(json_object_get_int(val));
+    const double value = json_object_get_double(val);
+    if (std::floor(value) == value && std::fabs(value) < 1e15) {
+        return std::to_string(static_cast<long long>(value));
     }
-    return value;
+    // Shortest text that reads back as the same number (0.0186, not 0.0).
+    std::ostringstream stream;
+    for (int precision = 1; precision <= 17; ++precision) {
+        stream.str("");
+        stream << std::setprecision(precision) << value;
+        if (std::strtod(stream.str().c_str(), nullptr) == value) {
+            break;
+        }
+    }
+    return stream.str();
 }
 } // namespace
 
@@ -282,22 +290,8 @@ CameraConfiguration::loadDepthParamsFromJsonFile(const std::string &pathFile,
             if (dept_compute_group_keys) {
                 json_object_object_foreach(dept_compute_group_keys, key2,
                                            val2) {
-
-                    std::string value = "";
-
-                    if (json_object_is_type(val2, json_type_string)) {
-                        value = std::string(json_object_get_string(val2));
-                    } else {
-                        std::ostringstream stream;
-                        stream << std::fixed << std::setprecision(1)
-                               << json_object_get_double(val2);
-                        value = stream.str();
-                        std::size_t found = value.find(".0");
-                        if (found != std::string::npos) {
-                            value = std::to_string(json_object_get_int(val2));
-                        }
-                    }
-                    iniKeyValPairs.emplace(std::string(key2), value);
+                    iniKeyValPairs.emplace(std::string(key2),
+                                           jsonValueToString(val2));
                 }
             }
 
@@ -309,22 +303,8 @@ CameraConfiguration::loadDepthParamsFromJsonFile(const std::string &pathFile,
             if (configuration_param_keys) {
                 json_object_object_foreach(configuration_param_keys, key3,
                                            val3) {
-
-                    std::string value = "";
-
-                    if (json_object_is_type(val3, json_type_string)) {
-                        value = std::string(json_object_get_string(val3));
-                    } else {
-                        std::ostringstream stream;
-                        stream << std::fixed << std::setprecision(1)
-                               << json_object_get_double(val3);
-                        value = stream.str();
-                        std::size_t found = value.find(".0");
-                        if (found != std::string::npos) {
-                            value = std::to_string(json_object_get_int(val3));
-                        }
-                    }
-                    iniKeyValPairs.emplace(std::string(key3), value);
+                    iniKeyValPairs.emplace(std::string(key3),
+                                           jsonValueToString(val3));
                 }
             }
             m_depth_params_map.emplace(mode, iniKeyValPairs);
