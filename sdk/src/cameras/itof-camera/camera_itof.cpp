@@ -3995,8 +3995,14 @@ bool CameraItof::isDepthAlgorithmSupported(
 void CameraItof::separateAlgorithmParams() {
     using namespace aditof;
 
+    int fullWidth = 0;
+    for (const auto &details : m_availableSensorModeDetails) {
+        fullWidth = std::max(fullWidth, details.baseResolutionWidth);
+    }
+
     for (const auto &details : m_availableSensorModeDetails) {
         const uint8_t mode = details.modeNumber;
+        const bool binned = details.baseResolutionWidth * 2 <= fullWidth;
         std::map<std::string, std::string> standard;
         if (m_config->getStandardParamsForMode(mode, standard) != Status::OK) {
             continue;
@@ -4045,7 +4051,12 @@ void CameraItof::separateAlgorithmParams() {
                 // An old lens scatter config overwrote the standard value.
                 standard[param.first] = defaultIt->second;
             }
-            lensScatter.emplace(param.first, param.second);
+            auto binnedIt = lensScatterBinnedDefaults.find(param.first);
+            lensScatter.emplace(
+                param.first,
+                (binned && binnedIt != lensScatterBinnedDefaults.end())
+                    ? binnedIt->second
+                    : param.second);
         }
         standard.erase("lensScatterCompensationEnabled");
 

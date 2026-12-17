@@ -286,6 +286,14 @@ static const std::map<std::string, std::string> lensScatterDefaults = {
     {"sga", "30"}};
 
 /**
+ * @brief TembinV2 lensScatterDefaults overrides for binned (half-resolution)
+ * modes.
+ */
+static const std::map<std::string, std::string> lensScatterBinnedDefaults = {
+    {"sigma_x0", "5.0081"}, {"sigma_x1", "15.8054"}, {"sigma_x2", "271.414"},
+    {"weight0", "0.1412"},  {"weight1", "0.0131"},   {"weight2", "0.0203"}};
+
+/**
  * @brief Mode fusion params (DepthAlgorithm::ModeFusion), all imagers.
  */
 static const std::map<std::string, std::string> modeFusionDefaults = {
