@@ -422,6 +422,7 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
     /// Single-ISP raw frames interleave depth, conf and AB per pixel; dual
     /// pulsatrix frames carry AB as a separate block after depth + conf.
     bool m_rawPixelInterleaved = false;
+    uint32_t m_numMetaDataBytes = 0; ///< raw frame metadata trailer size
 
     aditof::DepthComputeConfig m_depthComputeConfig;
 
@@ -446,6 +447,11 @@ class BufferProcessor : public aditof::V4lBufferAccessInterface,
 
     static bool parseIniBoolFlag(uint8_t *iniFile, uint16_t iniFileLength,
                                 const char *key, bool defaultValue);
+    static uint32_t parseIniUInt(uint8_t *iniFile, uint16_t iniFileLength,
+                                 const char *key, uint32_t defaultValue);
+    // Bytes of a raw frame the library reads per fused half: the driver frame
+    // and its metadata trailer, without the V4L2 alignment line.
+    size_t fusionFrameBytes(size_t rawSize) const;
     void recyclePendingFusionFrames();
 
   public:
