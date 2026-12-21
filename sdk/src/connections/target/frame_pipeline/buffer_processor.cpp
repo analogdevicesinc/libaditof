@@ -541,6 +541,8 @@ aditof::Status BufferProcessor::setProcessorProperties(
         parseIniBoolFlag(iniFile, iniFileLength, "interleavingEnable", false) &&
         !parseIniBoolFlag(iniFile, iniFileLength, "dualPulsatrixSystemEnabled",
                           true);
+    m_numMetaDataBytes =
+        parseIniUInt(iniFile, iniFileLength, "numMetaDataBytes", 0);
 
     // Log libtofi_compute version once per mode change.
     {
@@ -597,6 +599,47 @@ bool BufferProcessor::parseIniBoolFlag(uint8_t *iniFile, uint16_t iniFileLength,
     }
 
     return blob[pos] != '0';
+}
+
+/**
+ * @function BufferProcessor::parseIniUInt
+ *
+ * Scans a raw "key=value\n"-style ini blob for an unsigned integer value.
+ */
+uint32_t BufferProcessor::parseIniUInt(uint8_t *iniFile, uint16_t iniFileLength,
+                                       const char *key, uint32_t defaultValue) {
+    if (iniFile == nullptr || iniFileLength == 0) {
+        return defaultValue;
+    }
+
+    const std::string blob(reinterpret_cast<char *>(iniFile), iniFileLength);
+    const std::string needle = std::string(key) + "=";
+    size_t pos = blob.find(needle);
+    if (pos == std::string::npos) {
+        return defaultValue;
+    }
+
+    pos += needle.size();
+    if (pos >= blob.size() || !isdigit(static_cast<unsigned char>(blob[pos]))) {
+        return defaultValue;
+    }
+
+    return static_cast<uint32_t>(std::strtoul(blob.c_str() + pos, nullptr, 10));
+}
+
+/**
+ * @function BufferProcessor::fusionFrameBytes
+ *
+ * Fused raw frames are concatenated for the library, which expects each half
+ * to be the driver frame (including any Pulsatrix padding) followed by its
+ * numMetaDataBytes trailer. The V4L2 buffer can carry an extra Tegra
+ * alignment line that, left in, shifts the second half for the library.
+ */
+size_t BufferProcessor::fusionFrameBytes(size_t rawSize) const {
+    const size_t frameBytes =
+        static_cast<size_t>(m_driverFrameWidth) * m_driverFrameHeight +
+        m_numMetaDataBytes;
+    return std::min(rawSize, frameBytes);
 }
 
 /**
@@ -1357,12 +1400,12 @@ void BufferProcessor::processThread() {
 
             const uint8_t *lrRaw =
                 primaryIsLR ? m_pendingPrimaryRaw.get() : m_pendingAltRaw.get();
-            const size_t lrSize =
-                primaryIsLR ? m_pendingPrimarySize : m_pendingAltSize;
+            const size_t lrSize = fusionFrameBytes(
+                primaryIsLR ? m_pendingPrimarySize : m_pendingAltSize);
             const uint8_t *srRaw =
                 primaryIsLR ? m_pendingAltRaw.get() : m_pendingPrimaryRaw.get();
-            const size_t srSize =
-                primaryIsLR ? m_pendingAltSize : m_pendingPrimarySize;
+            const size_t srSize = fusionFrameBytes(
+                primaryIsLR ? m_pendingAltSize : m_pendingPrimarySize);
 
             std::vector<uint8_t> fused(lrSize + srSize);
             // Read IsSRFrameFirst from whichever context is actually SR, not
@@ -1424,8 +1467,8 @@ void BufferProcessor::processThread() {
                 continue;
             }
 
-            const size_t frameASize = m_pendingPrimarySize;
-            const size_t frameBSize = process_frame.size;
+            const size_t frameASize = fusionFrameBytes(m_pendingPrimarySize);
+            const size_t frameBSize = fusionFrameBytes(process_frame.size);
             auto fusedHolder =
                 std::shared_ptr<uint8_t>(new uint8_t[frameASize + frameBSize],
                                          std::default_delete<uint8_t[]>());
